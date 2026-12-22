@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, ">
+<title>IMPROVE Academy</title>
+<meta name="claude:search" content="An online basketball academy web app with two pathways. Coaches follow progressive video lessons with an interactive 2D tactical simulator that freezes plays and asks for decisions. Players test themselves skill by skill, get a personal plan and log training sessions in a progression loop. Dark sports design with orange accents.">
+<meta name="description" content="The online basketball academy for coaches and players. Video, simulators and a personal training loop.">
+<meta name="theme-color" content="#0e1015">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/600.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <a href="#home" class="logo" aria-label="IMPROVE Academy home">
+    <span>IMPR</span><svg viewBox="0 0 24 24" class="logo-ball"><circle cx="12" cy="12" r="10.5"/><path d="M1.5 12h21M12 1.5v21M4.2 4.6c3.2 2.6 3.2 12.2 0 14.8M19.8 4.6c-3.2 2.6-3.2 12.2 0 14.8"/></svg><span>VE</span>
+    <small>ACADEMY</small>
+  </a>
+  <nav>
+    <a href="#coach" data-nav="coach">Coaches</a>
+    <a href="#player" data-nav="player">Players</a>
+  </nav>
+</header>
+<main id="app"></main>
+<footer class="foot">IMPROVE Academy · Train yourself, by yourself, with a plan. · <a href="#about">About</a></footer>
+<script src="js/plays.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/player.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
