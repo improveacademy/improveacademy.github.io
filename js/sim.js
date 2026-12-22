@@ -70,7 +70,7 @@
 
     function reset() {
       pos = JSON.parse(JSON.stringify(play.start)); dpos = JSON.parse(JSON.stringify(play.def || {}));
-      holder = play.ball; step = 0; busy = false; answered = null;
+      holder = play.ball; step = 0; busy = false; answered = null; if (typeof recDone !== "undefined") recDone = false;
       olayer.innerHTML = ""; dlayer.innerHTML = ""; marks.innerHTML = ""; ballL.innerHTML = "";
       for (const n in dpos) { DN[n] = mkDef(n); place(DN[n], dpos[n]); }
       for (const n in pos) { ON[n] = mkPlayer(n); place(ON[n], pos[n]); }
@@ -92,7 +92,7 @@
       if (busy || step >= play.steps.length) return;
       const s = play.steps[step]; busy = true; bNext.disabled = true;
       marks.innerHTML = "";
-      cap.textContent = s.text || "";
+      cap.textContent = (opts.recognize && !recDone) ? "Watch the situation…" : (s.text || "");
       if (s.decide) { showDecide(s.decide); return; }
       const mv = (s.moves || []).map(m => ({ ...m, from: pos[m.p].slice() }));
       const dm = (s.dmoves || []).map(m => ({ ...m, from: dpos[m.d].slice() }));
@@ -128,9 +128,11 @@
       bNext.disabled = false; bNext.textContent = "Next ▶";
       if (opts.quiz || opts.auto) setTimeout(doStep, opts.quiz ? 500 : 900);
     }
+    let recDone = false;
     function showDecide(d) {
+      if (opts.recognize && !recDone) return showRecognize(d);
       over.classList.remove("hidden"); wrap.classList.add("frozen");
-      over.innerHTML = `<div class="dz-tag">FREEZE · DECIDE</div><div class="dz-q">${d.q}</div>` +
+      over.innerHTML = `<div class="dz-tag">FREEZE · ${opts.recognize ? "STEP 2 · " : ""}DECIDE</div><div class="dz-q">${d.q}</div>` +
         d.options.map((o, i) => `<button class="dz-opt" data-i="${i}">${o}</button>`).join("") +
         (opts.timer ? `<div class="dz-timer"><i style="animation-duration:${opts.timer}s"></i></div>` : "");
       let tm;
@@ -147,6 +149,25 @@
         go.onclick = () => { over.classList.add("hidden"); wrap.classList.remove("frozen"); step++; renderDots(); busy = false; finishStep(); };
         over.appendChild(go);
         if (opts.onAnswer) opts.onAnswer(answered);
+      }
+    }
+    function showRecognize(d) {
+      const R = opts.recognize;
+      over.classList.remove("hidden"); wrap.classList.add("frozen");
+      over.innerHTML = `<div class="dz-tag">FREEZE · STEP 1 · RECOGNISE</div><div class="dz-q">What is this situation?</div>` +
+        R.options.map((o, i) => `<button class="dz-opt" data-i="${i}">${o}</button>`).join("") +
+        (opts.timer ? `<div class="dz-timer"><i style="animation-duration:${opts.timer}s"></i></div>` : "");
+      let tm; if (opts.timer) tm = setTimeout(() => pick(-1), opts.timer * 1000);
+      over.querySelectorAll(".dz-opt").forEach(b => b.onclick = () => pick(+b.dataset.i));
+      function pick(i) {
+        clearTimeout(tm); const ok = i === R.a; recDone = true;
+        over.querySelectorAll(".dz-opt").forEach((b, k) => { b.disabled = true; if (k === R.a) b.classList.add("ok"); else if (k === i) b.classList.add("ko"); });
+        const fb = document.createElement("div"); fb.className = "dz-fb " + (ok ? "ok" : "ko");
+        fb.innerHTML = `<b>${ok ? "Recognised." : i < 0 ? "Too slow." : "Not this one."}</b> It is: ${R.options[R.a]}.`;
+        over.appendChild(fb);
+        const go = document.createElement("button"); go.className = "btn sm"; go.textContent = "Step 2 · What do you call? ▶";
+        go.onclick = () => showDecide(d); over.appendChild(go);
+        if (opts.onRecognize) opts.onRecognize(ok);
       }
     }
     // arrow marker

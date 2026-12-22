@@ -6,7 +6,7 @@ A static web app (HTML, CSS, vanilla JavaScript): no build step, no server, no p
 
 ## Two pathways
 
-**Coach pathway**: 3 progressive levels (Foundation Coach, Performance Coach, Master Coach), inspired by FIBA WABC, USA Basketball and NBA player-development standards. Each lesson combines a video, key points, an on-court task, the 2D tactical simulator and a freeze-and-decide check. Lessons unlock one by one.
+**Coach pathway**: progressive levels built from years of coaching experience. Training is practical: simulated game situations, then training loops until each situation is mastered. Each lesson combines a video, key points, an on-court task, the 2D tactical simulator and a freeze-and-decide check. Lessons unlock one by one.
 
 **Player pathway**: profile, then tests skill by skill (on-court tests with demo videos, plus in-app tests: Basketball IQ, Go / No-Go, mindset check), then a personal profile and plan. The training loop works drill by drill: 4 tiers (stationary, on the move, chained, under pressure), up one tier after 2 sessions in a row at 80 %, and a retest after the last tier or every 4 weeks.
 

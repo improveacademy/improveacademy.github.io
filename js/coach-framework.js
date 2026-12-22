@@ -1,12 +1,12 @@
 // IMPROVE Academy — COACH COMPETENCY FRAMEWORK (référentiel coach)
 // 9 domains, 32 competencies, 4 levels. Concept catalogue. Coach roles with target profiles.
-// Inspired by FIBA WABC Levels 1-3, USA Basketball coach education, NBA player-development and staff standards. Reformulated by IMPROVE.
+// Built by IMPROVE from years of coaching experience and training.
 
 window.COACH_LEVELS = [
-  { name: "Foundation Coach", ref: "FIBA Level 1 · USA Basketball Foundational", who: "Youth and grassroots coaches, assistants starting out." },
-  { name: "Performance Coach", ref: "FIBA Level 2 · USA Basketball Advanced", who: "Club and school head coaches, skills trainers." },
-  { name: "Master Coach", ref: "FIBA Level 3", who: "Senior, national-league and program heads." },
-  { name: "Elite Coach", ref: "Professional standards (NBA / EuroLeague staff)", who: "Professional head coaches, assistants, player-development and analytics staff." }
+  { name: "Foundation Coach", ref: "Teach the game right", who: "Youth and grassroots coaches, assistants starting out." },
+  { name: "Performance Coach", ref: "Build a team", who: "Club and school head coaches, skills trainers." },
+  { name: "Master Coach", ref: "Run a program", who: "Senior, national-league and program heads." },
+  { name: "Elite Coach", ref: "Lead at the highest level", who: "Professional head coaches, assistants, player-development and analytics staff." }
 ];
 
 window.COACH_DOMAINS = [

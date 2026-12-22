@@ -1,8 +1,8 @@
 // IMPROVE Academy — Coach pathway. Video slots: set `video` to a YouTube id or an MP4 URL when ready.
-// Content is written for IMPROVE, inspired by FIBA WABC, USA Basketball and NBA player-development standards.
+// Content written by IMPROVE from years of coaching experience and training.
 window.COACH = [
   {
-    id: "L1", name: "Foundation Coach", ref: "FIBA Level 1 · USA Basketball Foundational",
+    id: "L1", name: "Foundation Coach", ref: "Teach the game right",
     goal: "Teach the fundamentals correctly, run a practice with no dead time, and build players who love the game.",
     lessons: [
       { id: "c1", pillar: "Coaching craft", title: "Your coaching philosophy", video: null,
@@ -44,7 +44,7 @@ window.COACH = [
         summary: "Prepare the body and respect weekly limits: club and individual work add up.",
         points: ["Dynamic warm-up and mini-band activation: the knee never caves in.", "Weekly caps (club + individual): 9-11 years ≈ 5 h with 2 rest days, 12-14 ≈ 10 h with 1 rest day, 15-18 ≈ 14 h with 1 rest day.", "No exclusive specialisation in basketball before 14.", "Pain means stop. Persistent pain means a health professional."],
         task: "Add up club + individual hours for each of your players and check them against the caps.",
-        quiz: { q: "A 13-year-old trains 8 h with the club and wants 4 h of individual work. What do you say?", options: ["Fine, more is better", "Too much: about 10 h a week is the cap at that age", "Only if he sleeps more"], a: 1, why: "The USA Basketball and NBA youth guidelines cap weekly hours by age, club and extra work combined." } },
+        quiz: { q: "A 13-year-old trains 8 h with the club and wants 4 h of individual work. What do you say?", options: ["Fine, more is better", "Too much: about 10 h a week is the cap at that age", "Only if he sleeps more"], a: 1, why: "Youth safety guidelines cap weekly hours by age, club and extra work combined." } },
       { id: "c9", pillar: "Mental", title: "Feedback that builds players", video: null,
         summary: "Little feedback, at the right time, in short sentences.",
         points: ["Around 5 positive messages for 1 correction.", "3 questions for 1 instruction: let players find the answer.", "Praise the effort and the attempt, not only the basket.", "Correct during the drill, explain during the free-throw breaks."],
@@ -53,7 +53,7 @@ window.COACH = [
     ]
   },
   {
-    id: "L2", name: "Performance Coach", ref: "FIBA Level 2 · USA Basketball Advanced",
+    id: "L2", name: "Performance Coach", ref: "Build a team",
     goal: "Master two-man actions, the main systems and defensive coverages, and plan a season.",
     lessons: [
       { id: "c10", pillar: "Tactics", title: "Pick-and-roll: the reads", video: null, sims: ["pnr"],
@@ -104,7 +104,7 @@ window.COACH = [
     ]
   },
   {
-    id: "L3", name: "Master Coach", ref: "FIBA Level 3 · NBA standards",
+    id: "L3", name: "Master Coach", ref: "Run a program",
     goal: "Build a complete system, use three-player actions, analytics and video, and lead a program.",
     lessons: [
       { id: "c19", pillar: "Tactics", title: "Three-player actions", video: null, sims: ["stagger", "spain_pnr"],

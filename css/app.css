@@ -90,4 +90,5 @@ h1{font-size:clamp(44px,8vw,84px)}h2{font-size:clamp(30px,5vw,44px)}h3{font-size
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.week div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 6px;text-align:center;font-size:12px}.week div b{display:block;font-family:var(--fx);font-size:18px}.week div.on{border-color:var(--or);background:rgba(255,120,28,.12)}
 .rtz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.rtz button{height:80px;border:0;border-radius:14px;font-family:var(--fx);font-weight:800;font-size:22px;color:#111;cursor:pointer}
 .num{padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;max-width:160px}
+.loopcard{border-color:var(--or)}.loopsteps{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.loopsteps span{font-size:13px;padding:5px 10px;border-radius:99px;background:var(--panel2)}
 @media(max-width:640px){main{padding:16px 14px 50px}.logo{font-size:22px}nav a{font-size:16px;padding:5px 9px}.kv{grid-template-columns:96px 1fr}.track .big{font-size:46px}}
