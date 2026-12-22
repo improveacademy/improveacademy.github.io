@@ -1,15 +1,18 @@
-// IMPROVE Academy — app shell, router, coach & player pathways. Data stays on the device (localStorage).
+// IMPROVE Academy — app shell, router, personalised coach & player pathways. Data stays on the device (localStorage).
 (function () {
   const $ = s => document.querySelector(s);
   const app = $("#app");
   const KEY = "improve-academy-v1";
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
-  S.coach = S.coach || { done: {} };
-  S.player = S.player || { profile: null, results: {}, inapp: {}, tier: {}, streak: {}, retest: {}, logs: [], assessedAt: null };
+  S.coach = S.coach || {}; S.coach.done = S.coach.done || {}; S.coach.rate = S.coach.rate || {}; S.coach.concepts = S.coach.concepts || {};
+  S.player = S.player || {};
+  const P0 = { profile: null, results: {}, inapp: {}, tier: {}, streak: {}, retest: {}, logs: [], assessedAt: null };
+  for (const k in P0) if (S.player[k] == null) S.player[k] = P0[k];
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
-  const P = () => S.player;
+  const P = () => S.player, C = () => S.coach;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
   // ---------- shared ----------
   function video(v, label) {
@@ -18,7 +21,8 @@
     return `<div class="video"><video src="${v}" controls playsinline preload="metadata"></video></div>`;
   }
   const lvName = i => `<span class="lv-${i}">${LEVELS[i]}</span>`;
-  const ladder = i => `<div class="ladder">${[0, 1, 2, 3, 4].map(k => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>`;
+  const ladder = (i, n = 5) => `<div class="ladder">${Array.from({ length: n }, (_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>`;
+  const sel = (id, opts, val) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${v === val ? " selected" : ""}>${l}</option>`).join("")}</select>`;
 
   // ---------- home ----------
   function home() {
@@ -26,185 +30,320 @@
     <section class="hero">
       <div class="kicker">The online basketball academy</div>
       <h1>Get better.<br><span class="or">Every day.</span></h1>
-      <p>Two pathways, one method: learn with video and interactive simulators, test yourself, and follow a plan built for your level.</p>
+      <p>Two pathways, one method: learn with video and interactive simulators, test yourself, and follow a plan built for your level, your position and your schedule.</p>
     </section>
     <div class="grid g2">
       <a class="card link track" href="#coach"><div class="bgnum">C</div>
         <div class="kicker">For coaches</div><div class="big">COACH<br>PATHWAY</div>
-        <ul><li>3 levels, from fundamentals to complete systems</li><li>Video lessons + tactical simulator</li><li>Freeze-and-decide: read the play, choose the answer</li></ul>
+        <ul><li>${COACH_DOMAINS.reduce((n, d) => n + d.comps.length, 0)} competencies, 4 levels, from youth coach to pro staff</li><li>Self-assessment → your personal pathway</li><li>${Object.keys(PLAYS).length} interactive simulations, freeze-and-decide</li></ul>
         <span class="btn">Start coaching ▶</span></a>
       <a class="card link track" href="#player"><div class="bgnum">P</div>
         <div class="kicker">For players</div><div class="big">PLAYER<br>PATHWAY</div>
-        <ul><li>Test yourself skill by skill</li><li>Get your own plan, drill by drill</li><li>Train, log, level up at 80 %</li></ul>
+        <ul><li>${Object.keys(SKILLS).length} skills, 5 levels, from Rookie to Elite</li><li>${TESTS.length} tests to measure every skill</li><li>A 12-week program built for you</li></ul>
         <span class="btn">Start training ▶</span></a>
     </div>
     <div class="sp"></div>
     <div class="grid g3">
-      <div class="card"><h3>Video first</h3><p class="muted">Every lesson and every drill has a demonstration video.</p></div>
-      <div class="card"><h3>Interactive</h3><p class="muted">Simulators that stop the play and ask you to decide.</p></div>
-      <div class="card"><h3>Built on standards</h3><p class="muted">Inspired by FIBA, USA Basketball, Impact Basketball and NBA player development.</p></div>
+      <a class="card link" href="#framework-player"><h3>Player framework</h3><p class="muted">Every skill, level by level: what a Rookie does, what an Elite player does.</p></a>
+      <a class="card link" href="#framework-coach"><h3>Coach framework</h3><p class="muted">${COACH_DOMAINS.length} domains, ${COACH_DOMAINS.reduce((n, d) => n + d.comps.length, 0)} competencies, ${CONCEPTS.length} concepts to master.</p></a>
+      <a class="card link" href="#coach-lab"><h3>Simulator lab</h3><p class="muted">Every action step by step. The play freezes: you decide.</p></a>
     </div>`;
   }
 
-  // ---------- coach ----------
-  const allLessons = () => COACH.flatMap(l => l.lessons.map(x => ({ ...x, level: l })));
-  function lessonUnlocked(id) {
-    const L = allLessons(); const i = L.findIndex(x => x.id === id);
-    return i === 0 || !!S.coach.done[L[i - 1].id];
+  // =====================================================================
+  // COACH
+  // =====================================================================
+  const allLessons = () => COACH.flatMap((l, k) => l.lessons.map(x => ({ ...x, level: l, lk: k })));
+  const compById = id => { for (const d of COACH_DOMAINS) for (const c of d.comps) if (c.id === id) return { ...c, domain: d }; };
+  function coachLevelNow() {
+    const r = Object.values(C().rate); if (!r.length) return 0;
+    return Math.round(r.reduce((a, b) => a + b, 0) / r.length * 10) / 10; // 0..4
+  }
+  function levelOpen(k) {
+    if (k === 0) return true;
+    const prev = COACH[k - 1].lessons; const done = prev.filter(x => C().done[x.id]).length;
+    return done / prev.length >= 0.7 || coachLevelNow() >= k;
+  }
+  function gapOf(compId) {
+    const c = compById(compId); if (!c) return 0;
+    const role = COACH_ROLES[C().profile?.role || "club"]; const target = role.target[c.domain.id] || 2;
+    return Math.max(0, target - (C().rate[compId] || 0));
+  }
+  function pathway() {
+    return allLessons().filter(x => !C().done[x.id] && levelOpen(x.lk))
+      .map(x => ({ x, score: (LESSON_COMP[x.id] || []).reduce((a, c) => a + gapOf(c), 0) - x.lk * 0.5 }))
+      .sort((a, b) => b.score - a.score).map(o => o.x);
   }
   function coachHome() {
-    const L = allLessons(); const done = L.filter(x => S.coach.done[x.id]).length;
-    let html = `<div class="kicker">Coach pathway</div><h2>Become the coach your players need</h2>
-      <p class="muted">Lessons unlock one by one. Pass the decision quiz to complete a lesson.</p>
-      <div class="card" style="margin:16px 0"><div style="display:flex;justify-content:space-between"><b>Your progress</b><span>${done} / ${L.length} lessons</span></div>
-      <div class="bar" style="margin-top:8px"><i style="width:${(done / L.length * 100).toFixed(0)}%"></i></div>
-      <div style="margin-top:14px"><a class="btn ghost sm" href="#coach-lab">Open the simulator lab ▶</a></div></div>`;
+    if (!C().profile) return coachOnboarding();
+    if (!Object.keys(C().rate).length) return go("#coach-assess");
+    const L = allLessons(); const done = L.filter(x => C().done[x.id]).length;
+    const pw = pathway().slice(0, 8);
+    const role = COACH_ROLES[C().profile.role];
+    const gaps = COACH_DOMAINS.map(d => {
+      const cur = d.comps.reduce((a, c) => a + (C().rate[c.id] || 0), 0) / d.comps.length;
+      return { d, cur, target: role.target[d.id] };
+    });
+    app.innerHTML = `<div class="kicker">Coach pathway · ${esc(role.name)}</div><h2>${esc(C().profile.name)}, your pathway</h2>
+      ${cnav("path")}
+      <div class="grid g3">
+        <div class="card"><div class="muted">Lessons completed</div><div class="stat">${done} / ${L.length}</div><div class="bar" style="margin-top:8px"><i style="width:${done / L.length * 100}%"></i></div></div>
+        <div class="card"><div class="muted">Your level today</div><div class="stat">${COACH_LEVELS[Math.max(0, Math.min(3, Math.round(coachLevelNow()) - 1))].name}</div><div class="muted">${coachLevelNow()} / 4 on average</div></div>
+        <div class="card"><div class="muted">Concepts mastered</div><div class="stat">${Object.values(C().concepts).filter(Boolean).length} / ${CONCEPTS.length}</div></div>
+      </div>
+      <div class="sp"></div>
+      <div class="card"><h3>Where you are vs where your role needs you</h3>
+        ${gaps.map(g => `<div class="gaprow"><span>${g.d.name}</span><div class="gapbar"><i style="width:${g.cur / 4 * 100}%"></i><b style="left:${g.target / 4 * 100}%"></b></div><span class="muted">${g.cur.toFixed(1)} → ${g.target}</span></div>`).join("")}
+        <p class="muted" style="font-size:13px">Orange bar: your self-assessment. White mark: target for your role.</p></div>
+      <div class="sp"></div><div class="kicker">Next for you</div><h3>Your next lessons, by priority</h3>
+      ${pw.map((x, i) => lessonRow(x, i + 1)).join("") || `<p>Everything open is done. Retake the self-assessment to unlock the next level.</p>`}
+      <div class="sp"></div><a class="btn ghost sm" href="#coach-all">See all lessons by level ▶</a>`;
+  }
+  function cnav(cur) {
+    const items = [["path", "My pathway", "#coach"], ["assess", "Self-assessment", "#coach-assess"], ["all", "All lessons", "#coach-all"], ["concepts", "Concepts", "#coach-concepts"], ["lab", "Simulator lab", "#coach-lab"]];
+    return `<div class="steps">${items.map(([k, l, h]) => `<a class="${k === cur ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>`;
+  }
+  function lessonRow(x, n) {
+    const ok = C().done[x.id], open = levelOpen(x.lk);
+    const comps = (LESSON_COMP[x.id] || []).map(c => compById(c)?.name).filter(Boolean).join(" · ");
+    return `<a class="lesson ${ok ? "done" : ""} ${open ? "" : "locked"}" href="#coach-lesson-${x.id}">
+      <span class="n">${ok ? "✓" : open ? n : "🔒"}</span><span class="t"><b>${x.title}</b><span class="muted">L${x.lk + 1} · ${comps || x.pillar}${x.sims ? " · simulator" : ""}</span></span><span class="or">▶</span></a>`;
+  }
+  function coachOnboarding() {
+    app.innerHTML = `<div class="kicker">Coach pathway</div><h2>Tell us about your coaching</h2>
+      <p class="muted">Your role sets the target. Your self-assessment shows the gap. The pathway fills it.</p>
+      <div class="card form" style="max-width:600px">
+        <label>Name</label><input id="c-name" maxlength="30" placeholder="Coach">
+        <label>Your role</label>${sel("c-role", Object.entries(COACH_ROLES).map(([k, r]) => [k, r.name]), "club")}
+        <label>Age group you coach</label>${sel("c-age", [["u12", "U12 and under"], ["u14", "U13-U14"], ["u18", "U15-U18"], ["senior", "Senior"]], "u18")}
+        <label>Competition level</label>${sel("c-lvl", [["local", "Local / grassroots"], ["regional", "Regional"], ["national", "National"], ["pro", "Professional"]], "regional")}
+        <label>Years of coaching</label><input id="c-yrs" type="number" min="0" max="50" value="3">
+        <div class="sp"></div><button class="btn" id="c-go">Next: self-assessment ▶</button></div>`;
+    $("#c-go").onclick = () => {
+      C().profile = { name: $("#c-name").value.trim() || "Coach", role: $("#c-role").value, age: $("#c-age").value, lvl: $("#c-lvl").value, yrs: +$("#c-yrs").value || 0 };
+      save(); go("#coach-assess");
+    };
+  }
+  function coachAssess() {
+    if (!C().profile) return coachOnboarding();
+    app.innerHTML = `<div class="kicker">Coach pathway</div><h2>Self-assessment</h2>${cnav("assess")}
+      <p class="muted">For each competency, pick the highest level you can honestly do today. Tap a level to read its description.</p>
+      ${COACH_DOMAINS.map(d => `<div class="card" style="margin-bottom:14px"><h3>${d.name}</h3>${d.comps.map(c => `
+        <div class="comp"><b>${c.name}</b>
+          <div class="seg">${["Not yet", ...c.lv.map((t, i) => `L${i + 1}`)].map((l, i) => `<button data-c="${c.id}" data-v="${i}" class="${(C().rate[c.id] || 0) === i ? "on" : ""}" ${i > 0 && c.lv[i - 1] === "—" ? "disabled" : ""}>${l}</button>`).join("")}</div>
+          <div class="muted desc" data-d="${c.id}">${descOf(c, C().rate[c.id] || 0)}</div></div>`).join("")}</div>`).join("")}
+      <button class="btn" id="a-go">Build my pathway ▶</button>`;
+    app.querySelectorAll("[data-c]").forEach(b => b.onclick = () => {
+      const id = b.dataset.c, v = +b.dataset.v; C().rate[id] = v; save();
+      app.querySelectorAll(`[data-c="${id}"]`).forEach(x => x.classList.toggle("on", +x.dataset.v === v));
+      app.querySelector(`[data-d="${id}"]`).textContent = descOf(compById(id), v);
+    });
+    $("#a-go").onclick = () => { COACH_DOMAINS.forEach(d => d.comps.forEach(c => { if (C().rate[c.id] == null) C().rate[c.id] = 0; })); save(); go("#coach"); };
+  }
+  const descOf = (c, v) => v === 0 ? `Not yet. L1 means: ${c.lv[0] === "—" ? c.lv[1] : c.lv[0]}` : `L${v}: ${c.lv[v - 1]}`;
+  function coachAll() {
+    let html = `<div class="kicker">Coach pathway</div><h2>All lessons</h2>${C().profile ? cnav("all") : ""}`;
     COACH.forEach((lv, k) => {
-      const d = lv.lessons.filter(x => S.coach.done[x.id]).length;
+      const d = lv.lessons.filter(x => C().done[x.id]).length;
       html += `<div class="sp"></div><div class="kicker">Level ${k + 1} · ${lv.ref}</div><h2>${lv.name}</h2><p class="muted">${lv.goal}</p>
-        <p><span class="pill ${d === lv.lessons.length ? "grn" : "or"}">${d === lv.lessons.length ? "Completed" : d + " / " + lv.lessons.length}</span></p>`;
-      lv.lessons.forEach((x, i) => {
-        const ok = S.coach.done[x.id], open = lessonUnlocked(x.id);
-        html += `<a class="lesson ${ok ? "done" : ""} ${open ? "" : "locked"}" href="#coach-lesson-${x.id}">
-          <span class="n">${ok ? "✓" : open ? i + 1 : "🔒"}</span><span class="t"><b>${x.title}</b><span class="muted">${x.pillar}${x.sims ? " · simulator" : ""} · video</span></span><span class="or">▶</span></a>`;
-      });
+        <p><span class="pill ${d === lv.lessons.length ? "grn" : "or"}">${d} / ${lv.lessons.length}</span> ${levelOpen(k) ? "" : '<span class="pill">Locked: complete 70 % of the previous level or self-assess higher</span>'}</p>
+        ${lv.lessons.map((x, i) => lessonRow({ ...x, lk: k }, i + 1)).join("")}`;
     });
     app.innerHTML = html;
   }
   function lesson(id) {
-    const L = allLessons(); const i = L.findIndex(x => x.id === id); const x = L[i];
-    if (!x) return go("#coach");
-    if (!lessonUnlocked(id)) return go("#coach");
-    const next = L[i + 1];
-    app.innerHTML = `<a href="#coach" class="muted">← ${x.level.name}</a>
-      <div class="kicker" style="margin-top:10px">${x.pillar}</div><h2>${x.title}</h2><p class="muted" style="font-size:18px">${x.summary}</p>
+    const L = allLessons(); const x = L.find(y => y.id === id);
+    if (!x || !levelOpen(x.lk)) return go("#coach");
+    const comps = (LESSON_COMP[x.id] || []).map(compById).filter(Boolean);
+    app.innerHTML = `<a href="#coach" class="muted">← My pathway</a>
+      <div class="kicker" style="margin-top:10px">Level ${x.lk + 1} · ${x.pillar}</div><h2>${x.title}</h2><p class="muted" style="font-size:18px">${x.summary}</p>
       ${video(x.video, "LESSON VIDEO")}
       <div class="sp"></div><div class="grid g2">
         <div class="card"><h3>Key points</h3><ul class="points">${x.points.map(p => `<li>${p}</li>`).join("")}</ul></div>
-        <div class="card"><h3>On the court</h3><div class="task">${x.task}</div></div>
+        <div class="card"><h3>On the court</h3><div class="task">${x.task}</div>
+          ${comps.length ? `<h3 style="margin-top:16px">Competencies</h3>${comps.map(c => `<p><b>${c.name}</b><br><span class="muted">${c.domain.name}</span></p>`).join("")}` : ""}</div>
       </div>
       <div id="sims"></div>
       <div class="card quiz" style="margin-top:14px"><div class="kicker">Decision check</div><h3>${x.quiz.q}</h3>
         ${x.quiz.options.map((o, k) => `<button class="opt" data-k="${k}">${o}</button>`).join("")}<div id="qfb"></div></div>`;
-    const host = $("#sims");
-    (x.sims || []).forEach(sid => { const d = document.createElement("div"); host.appendChild(d); Sim(d, PLAYS[sid]); });
+    (x.sims || []).forEach(sid => { if (!PLAYS[sid]) return; const d = document.createElement("div"); $("#sims").appendChild(d); Sim(d, PLAYS[sid]); });
     app.querySelectorAll(".opt").forEach(b => b.onclick = () => {
       const k = +b.dataset.k, ok = k === x.quiz.a;
       app.querySelectorAll(".opt").forEach((o, j) => { o.classList.remove("ok", "ko"); if (j === k) o.classList.add(ok ? "ok" : "ko"); });
-      if (ok) { S.coach.done[x.id] = true; save(); }
+      if (ok) { C().done[x.id] = true; save(); }
+      const next = C().profile ? pathway()[0] : null;
       $("#qfb").innerHTML = `<div class="fb"><b>${ok ? "Correct. Lesson completed." : "Not quite. Try again."}</b> ${ok ? x.quiz.why : ""}</div>` +
-        (ok ? `<div style="margin-top:12px">${next ? `<a class="btn" href="#coach-lesson-${next.id}">Next lesson: ${next.title} ▶</a>` : `<a class="btn" href="#coach">Pathway complete ▶</a>`}</div>` : "");
+        (ok ? `<div style="margin-top:12px">${next ? `<a class="btn" href="#coach-lesson-${next.id}">Next for you: ${next.title} ▶</a>` : `<a class="btn" href="#coach">Back to my pathway ▶</a>`}</div>` : "");
     });
   }
-  function lab() {
-    const cats = {}; Object.entries(PLAYS).forEach(([id, p]) => (cats[p.cat] = cats[p.cat] || []).push(id));
+  function concepts() {
+    const cats = [...new Set(CONCEPTS.map(c => c[0]))];
+    app.innerHTML = `<div class="kicker">Coach pathway</div><h2>Concepts to master</h2>${C().profile ? cnav("concepts") : ""}
+      <p class="muted">The complete catalogue, from Foundation (L1) to Elite (L4). Tick what you can teach today.</p>
+      ${cats.map(cat => `<div class="card" style="margin-bottom:12px"><h3>${cat}</h3>${CONCEPTS.map((c, i) => [c, i]).filter(([c]) => c[0] === cat).sort((a, b) => a[0][1] - b[0][1]).map(([c, i]) => {
+        const link = c[3].startsWith("sim:") ? `#coach-lab-${c[3].slice(4).replace(/_/g, "-")}` : `#coach-lesson-${c[3]}`;
+        return `<label class="crow"><input type="checkbox" data-k="${i}" ${C().concepts[i] ? "checked" : ""}><span class="pill">L${c[1]}</span><span>${c[2]}</span><a href="${link}">${c[3].startsWith("sim:") ? "simulate" : "lesson"} ▶</a></label>`;
+      }).join("")}</div>`).join("")}`;
+    app.querySelectorAll("[data-k]").forEach(b => b.onchange = () => { C().concepts[b.dataset.k] = b.checked; save(); });
+  }
+  function lab(only) {
+    if (only && !PLAYS[only]) only = null;
+    const cats = {}; Object.entries(PLAYS).forEach(([id, p]) => { if (!only || id === only) (cats[p.cat] = cats[p.cat] || []).push(id); });
     app.innerHTML = `<a href="#coach" class="muted">← Coach pathway</a><div class="kicker" style="margin-top:10px">Simulator lab</div><h2>Every action, step by step</h2>
-      <p class="muted">Press play. When the play freezes, make the call.</p>
-      ${Object.entries(cats).map(([c, ids]) => `<h3 style="margin-top:24px">${c}</h3><div class="grid g2">${ids.map(id => `<div data-sim="${id}"></div>`).join("")}</div>`).join("")}`;
+      ${C().profile ? cnav("lab") : ""}<p class="muted">Press play. When the play freezes, make the call.</p>
+      ${Object.entries(cats).map(([c, ids]) => `<h3 style="margin-top:24px">${c}</h3><div class="grid g2">${ids.map(id => `<div data-sim="${id}"></div>`).join("")}</div>`).join("")}
+      ${only ? `<a class="btn ghost sm" href="#coach-lab">All simulations ▶</a>` : ""}`;
     app.querySelectorAll("[data-sim]").forEach(d => Sim(d, PLAYS[d.dataset.sim]));
   }
+  function frameworkCoach() {
+    app.innerHTML = `<div class="kicker">Framework</div><h2>Coach competency framework</h2>
+      <p class="muted">${COACH_DOMAINS.length} domains · ${COACH_DOMAINS.reduce((n, d) => n + d.comps.length, 0)} competencies · 4 levels · ${CONCEPTS.length} concepts.</p>
+      <div class="grid g2">${COACH_LEVELS.map((l, i) => `<div class="card"><div class="kicker">Level ${i + 1}</div><h3>${l.name}</h3><p class="muted">${l.ref}<br>${l.who}</p></div>`).join("")}</div><div class="sp"></div>
+      ${COACH_DOMAINS.map(d => `<div class="card" style="margin-bottom:12px"><h3>${d.name}</h3><div class="scroll"><table class="fw"><thead><tr><th>Competency</th>${COACH_LEVELS.map((l, i) => `<th>L${i + 1}</th>`).join("")}</tr></thead>
+        <tbody>${d.comps.map(c => `<tr><td><b>${c.name}</b></td>${c.lv.map(t => `<td>${t}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`).join("")}
+      <a class="btn" href="#coach-concepts">See the concept catalogue ▶</a> <a class="btn ghost" href="#coach">Start my pathway ▶</a>`;
+  }
 
-  // ---------- player: levels ----------
+  // =====================================================================
+  // PLAYER
+  // =====================================================================
   function lvFrom(thr, v, lower) {
     if (v === "" || v == null || isNaN(v)) return null;
     let l = 0; thr.forEach((t, i) => { if (lower ? v <= t : v >= t) l = i + 1; }); return l;
   }
+  const testById = id => TESTS.find(t => t.id === id);
+  function testLevel(id) {
+    const t = testById(id); if (!t || t.app === "mental") return null;
+    const v = t.app ? P().inapp[t.app] : P().results[id];
+    return t.thr ? lvFrom(t.thr, v, t.lower) : null;
+  }
+  function mentalLevels() {
+    const m = P().inapp.mentalDims; if (!m) return {};
+    const out = {}; for (const k in m) out[k] = lvFrom(MENTAL_THR, m[k]); return out;
+  }
   function levels() {
-    const out = {};
-    TESTS.forEach(t => { const v = P().results[t.id]; const l = lvFrom(t.thr, v, t.lower); if (l != null) out[t.skill] = l; });
-    const ia = P().inapp;
-    if (ia.mental != null) out.ME1 = lvFrom(MENTAL_THR, ia.mental);
-    if (ia.iq != null) out.IQ1 = lvFrom(IQ_THR, ia.iq);
-    if (ia.gng != null) out.CO4 = lvFrom(GNG_THR, ia.gng);
+    const out = {}; const ml = mentalLevels();
+    for (const s in SKILLS) {
+      const ls = SKILLS[s].tests.map(t => t === "TM1" ? ml[s] : testLevel(t)).filter(l => l != null);
+      if (ls.length) out[s] = Math.floor(ls.reduce((a, b) => a + b, 0) / ls.length);
+    }
     return out;
   }
+  function overall() {
+    const v = Object.values(levels()).sort((a, b) => a - b); if (!v.length) return null;
+    return v[Math.floor(v.length / 2)];
+  }
+  const posKey = () => ({ Guard: "G", Wing: "W", Big: "B" }[P().profile?.pos] || "W");
   function priorities() {
-    const lv = levels();
-    const cand = Object.keys(lv).filter(k => !["PH6", "ME1"].includes(k));
-    const order = s => (SKILLS[s].pillar === "Technical" ? 0 : SKILLS[s].pillar === "Tactical" ? 1 : 2);
-    cand.sort((a, b) => lv[a] - lv[b] || order(a) - order(b));
-    const pick = [], groups = {};
-    for (const s of cand) { const g = SKILLS[s].group; if ((groups[g] || 0) >= 1) continue; groups[g] = 1; pick.push(s); if (pick.length === 3) break; }
+    const pr = P().profile; if (!pr) return [];
+    const lv = levels(), ov = overall() ?? 0, pk = posKey(), phase = PHASES[pr.phase || "off"];
+    const excluded = s => ["PH6", "ME1", "ME2", "ME3", "CO1", "CO2", "CO3"].includes(s) || (SKILLS[s].basket && !pr.basket) || (SKILLS[s].track === "P&C" && !pr.pc);
+    const cand = Object.keys(lv).filter(s => !excluded(s))
+      .map(s => ({ s, score: (Math.min(4, ov + 1) - lv[s]) + SKILLS[s].w[pk] * 0.6 + (SKILLS[s].pillar === "Technical" ? 0.2 : 0) }))
+      .sort((a, b) => b.score - a.score);
+    const pick = [], dom = {};
+    for (const { s } of cand) { const g = SKILLS[s].domain; if (dom[g]) continue; dom[g] = 1; pick.push(s); if (pick.length === phase.focuses) break; }
     return pick;
   }
-  function cadence() {
-    const pr = P().profile; if (!pr) return null;
-    const cap = { "9-11": 5, "12-14": 10, "15-18": 14, "18+": 16 }[pr.age];
-    const base = { "9-11": 2, "12-14": 3, "15-18": 4, "18+": 4 }[pr.age];
-    const left = cap - (+pr.club || 0);
-    const sessions = Math.max(0, Math.min(base, Math.floor(left / 0.75)));
-    const short = left < 3;
-    return { cap, left, sessions, length: short ? 25 : 45, short };
+  function schedule() {
+    const pr = P().profile; const a = AGE[pr.age]; const ph = PHASES[pr.phase || "off"];
+    let len = pr.phase === "in" ? Math.min(30, a.len) : a.len;
+    const left = a.cap - (+pr.club || 0);
+    let n = Math.max(0, Math.min(a.sessions, Math.floor(left / (len / 60)), (pr.days || []).length));
+    if (pr.phase === "in") n = Math.min(n, 3);
+    if (n === 0 && left > 0.4 && (pr.days || []).length) { n = 1; len = 25; }
+    const days = (pr.days || []).slice().sort((x, y) => x - y); const chosen = [];
+    for (const d of days) { if (chosen.length >= n) break; if (!chosen.some(c => Math.abs(c - d) === 1)) chosen.push(d); }
+    for (const d of days) { if (chosen.length >= n) break; if (!chosen.includes(d)) chosen.push(d); }
+    chosen.sort((x, y) => x - y);
+    return { n, len, cap: a.cap, left, days: chosen, ph, a };
+  }
+  const DAYN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  function sessions() {
+    const pr = priorities(); const hasHoop = P().profile.basket;
+    const shoot = hasHoop ? (pr.find(s => s.startsWith("TI")) || ((levels().TI1 ?? 9) < (levels().TI2 ?? 9) ? "TI1" : "TI2")) : null;
+    const rest = pr.filter(s => s !== shoot);
+    const A = rest.filter((_, i) => i % 2 === 0), B = rest.filter((_, i) => i % 2 === 1);
+    const mk = list => ["PH6", ...list, ...(shoot ? [shoot] : []), "ME2"];
+    return B.length ? { A: mk(A), B: mk(B) } : { A: mk(A) };
   }
 
-  // ---------- player: views ----------
   function pnav(cur) {
-    const items = [["assess", "1 · Test"], ["profile", "2 · Profile"], ["plan", "3 · Plan"], ["train", "4 · Train"], ["progress", "5 · Progress"]];
-    return `<div class="steps">${items.map(([k, l]) => `<a class="${k === cur ? "on" : ""}" href="#player-${k}">${l}</a>`).join("")}</div>`;
+    const items = [["profile-me", "Profile", "#player-me"], ["assess", "1 · Test", "#player-assess"], ["profile", "2 · Results", "#player-profile"], ["plan", "3 · Program", "#player-plan"], ["train", "4 · Train", "#player-train"], ["progress", "5 · Progress", "#player-progress"]];
+    return `<div class="steps">${items.map(([k, l, h]) => `<a class="${k === cur ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>`;
   }
   function playerHome() {
     if (!P().profile) return onboarding();
-    const lv = levels(); const n = Object.keys(lv).length;
-    if (n < 4) return go("#player-assess");
+    if (Object.keys(levels()).length < 5) return go("#player-assess");
     go("#player-train");
   }
-  function onboarding() {
-    app.innerHTML = `<div class="kicker">Player pathway</div><h2>First, who are you?</h2>
-      <p class="muted">We use this to set your weekly volume safely and to compare you with players your age.</p>
-      <div class="card form" style="max-width:560px">
-        <label>First name</label><input id="f-name" maxlength="30" placeholder="Your first name">
-        <label>Age group</label><select id="f-age"><option value="12-14">12-14</option><option value="15-18" selected>15-18</option><option value="18+">18+</option><option value="9-11">9-11</option></select>
-        <label>Position</label><select id="f-pos"><option>Guard</option><option>Wing</option><option>Big</option></select>
-        <label>Hours per week with your club</label><input id="f-club" type="number" min="0" max="25" value="6">
-        <label>Your main goal</label><select id="f-goal"><option>Make my team</option><option>Become a starter</option><option>Play at a higher level</option><option>Get better for fun</option></select>
-        <div class="sp"></div><button class="btn" id="f-go">Start my test ▶</button>
-      </div>`;
+  function onboarding(edit) {
+    const pr = P().profile || {};
+    app.innerHTML = `<div class="kicker">Player pathway</div><h2>${edit ? "Your profile" : "First, who are you?"}</h2>
+      ${edit ? pnav("profile-me") : `<p class="muted">Your plan adapts to your age, your position, your schedule and your equipment.</p>`}
+      <div class="card form" style="max-width:620px">
+        <label>First name</label><input id="f-name" maxlength="30" value="${esc(pr.name || "")}" placeholder="Your first name">
+        <label>Age group</label>${sel("f-age", [["9-11", "9-11"], ["12-14", "12-14"], ["15-18", "15-18"], ["18+", "18+"]], pr.age || "15-18")}
+        <label>Position</label>${sel("f-pos", [["Guard", "Guard"], ["Wing", "Wing"], ["Big", "Big"]], pr.pos || "Guard")}
+        <label>Season phase</label>${sel("f-phase", Object.entries(PHASES).map(([k, p]) => [k, `${p.name}: ${p.goal}`]), pr.phase || "off")}
+        <label>Hours per week with your club</label><input id="f-club" type="number" min="0" max="25" value="${pr.club ?? 6}">
+        <label>Days you can train on your own</label><div class="days">${DAYN.map((d, i) => `<label><input type="checkbox" data-day="${i}" ${(pr.days || [0, 2, 4]).includes(i) ? "checked" : ""}>${d}</label>`).join("")}</div>
+        <label>Do you have access to a hoop?</label>${sel("f-basket", [["1", "Yes"], ["0", "No, only a ball and a wall"]], pr.basket === false ? "0" : "1")}
+        <label>Do you sometimes train with a partner?</label>${sel("f-partner", [["0", "No, always alone"], ["1", "Yes, sometimes"]], pr.partner ? "1" : "0")}
+        <label>Add the physical program (Performance & Conditioning)?</label>${sel("f-pc", [["1", "Yes"], ["0", "Not now"]], pr.pc === false ? "0" : "1")}
+        <label>Your main goal</label>${sel("f-goal", [["team", "Make my team"], ["start", "Become a starter"], ["higher", "Play at a higher level"], ["pro", "Turn professional"], ["fun", "Get better for fun"]], pr.goal || "start")}
+        <div class="sp"></div><button class="btn" id="f-go">${edit ? "Save and rebuild my program ▶" : "Start my tests ▶"}</button></div>`;
     $("#f-go").onclick = () => {
-      P().profile = { name: $("#f-name").value.trim() || "Player", age: $("#f-age").value, pos: $("#f-pos").value, club: +$("#f-club").value || 0, goal: $("#f-goal").value };
-      save(); go("#player-assess");
+      P().profile = { name: $("#f-name").value.trim() || "Player", age: $("#f-age").value, pos: $("#f-pos").value, phase: $("#f-phase").value, club: +$("#f-club").value || 0,
+        days: [...app.querySelectorAll("[data-day]")].filter(x => x.checked).map(x => +x.dataset.day), basket: $("#f-basket").value === "1", partner: $("#f-partner").value === "1", pc: $("#f-pc").value === "1", goal: $("#f-goal").value };
+      save(); go(edit ? "#player-plan" : "#player-assess");
     };
   }
-  function assess() {
+  function assess(mode) {
     if (!P().profile) return onboarding();
+    const pr = P().profile; const full = mode === "full";
+    const ok = t => !t.app && (full || t.express) && (pr.basket || !t.basket) && (pr.partner || !t.partner) && (pr.pc || t.session !== "P&C");
+    const groups = full ? [[1, "Court day 1 · dribble, finishing, passing, footwork (≈ 50 min)"], [2, "Court day 2 · shooting, defense, rebounding (≈ 50 min, 24-48 h later)"], ["P&C", "Performance & Conditioning (≈ 40 min, another day)"]] : [["x", "Express test · on the court (≈ 30 min)"]];
     const r = P().results, ia = P().inapp;
+    const appT = [["iq", "Tactical", "Basketball IQ", "10 freeze-and-decide situations, 8 s each.", ia.iq != null ? ia.iq + " / 10" : null],
+      ["gng", "Focus", "Go / No-Go", "React fast, never on red.", ia.gng != null ? ia.gng + " %" : null],
+      ["rt", "Reaction", "Choice reaction", "Tap the right colour, fast.", ia.rt != null ? ia.rt + " ms" : null],
+      ["mental", "Mental", "Mindset questionnaire", "12 quick questions.", ia.mentalDims ? "Done" : null]];
     app.innerHTML = `<div class="kicker">Player pathway</div><h2>Test yourself</h2>${pnav("assess")}
-      <div class="notice">Before testing: sleep OK, no big fatigue, no pain. Warm up 10 minutes first. Pain during a test = stop. Thresholds are IMPROVE proposals and will be adjusted with real player data.</div>
-      <div class="sp"></div>
-      <h3>In the app (10 min, anywhere)</h3>
-      <div class="grid g3">
-        <a class="card link" href="#player-iq"><div class="kicker">Tactical</div><h3>Basketball IQ</h3><p class="muted">10 freeze-and-decide situations.</p><span class="pill ${ia.iq != null ? "grn" : "or"}">${ia.iq != null ? ia.iq + " / 10" : "To do"}</span></a>
-        <a class="card link" href="#player-gng"><div class="kicker">Mental · focus</div><h3>Go / No-Go</h3><p class="muted">React fast, but only on the right signal.</p><span class="pill ${ia.gng != null ? "grn" : "or"}">${ia.gng != null ? ia.gng + " %" : "To do"}</span></a>
-        <a class="card link" href="#player-mental"><div class="kicker">Mental</div><h3>Mindset check</h3><p class="muted">8 quick questions about your habits.</p><span class="pill ${ia.mental != null ? "grn" : "or"}">${ia.mental != null ? "Done" : "To do"}</span></a>
-      </div>
-      <div class="sp"></div><h3>On the court</h3><p class="muted">Watch the demo, do the test, enter your score.</p>
-      ${TESTS.map(t => {
-        const l = lvFrom(t.thr, r[t.id], t.lower);
-        return `<div class="drill test"><div class="grid g2"><div>${video(t.video, t.id + " DEMO")}</div><div>
-          <div class="kicker">${SKILLS[t.skill].pillar} · ${t.id}${t.optional ? " · optional" : ""}</div><h3>${t.name}</h3><p>${t.how}</p>
-          <div class="row"><input type="number" step="0.1" inputmode="decimal" data-t="${t.id}" value="${r[t.id] ?? ""}" placeholder="score" style="padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit"><span class="muted">${t.unit}</span></div>
-          <p class="muted" style="font-size:13px">Foundation ${t.thr[0]} · Competitor ${t.thr[1]} · Pro ${t.thr[2]} · Elite ${t.thr[3]}${t.lower ? " (lower is better)" : ""}</p>
-          <div data-l="${t.id}">${l != null ? "Your level: <b>" + lvName(l) + "</b>" : ""}</div></div></div></div>`;
+      <div class="steps"><a class="${full ? "" : "on"}" href="#player-assess">Express test (placement)</a><a class="${full ? "on" : ""}" href="#player-assess-full">Full battery (${TESTS.length} tests)</a></div>
+      <div class="notice">Readiness first: sleep OK, no big fatigue, no pain. Warm up 10 minutes. Pain during a test = stop. Thresholds are IMPROVE proposals, adjusted with real player data.${pr.basket ? "" : " Tests that need a hoop are hidden."}</div>
+      <div class="sp"></div><h3>In the app (≈ 15 min, anywhere)</h3>
+      <div class="grid g3">${appT.map(([k, kick, n, d, v]) => `<a class="card link" href="#player-${k}"><div class="kicker">${kick}</div><h3>${n}</h3><p class="muted">${d}</p><span class="pill ${v ? "grn" : "or"}">${v || "To do"}</span></a>`).join("")}</div>
+      ${groups.map(([g, title]) => {
+        const list = TESTS.filter(t => ok(t) && (g === "x" || t.session === g));
+        return list.length ? `<div class="sp"></div><h3>${title}</h3>` + list.map(t => {
+          const l = lvFrom(t.thr, r[t.id], t.lower);
+          const sk = Object.keys(SKILLS).filter(s => SKILLS[s].tests.includes(t.id)).map(s => SKILLS[s].name).join(" · ");
+          return `<div class="drill test"><div class="grid g2"><div>${video(t.video, t.id + " DEMO")}</div><div>
+            <div class="kicker">${t.id} · ${sk}${t.bigs ? " · bigs" : ""}${t.from ? " · from " + LEVELS[t.from] : ""}</div><h3>${t.name}</h3><p>${t.how}</p>${t.solo ? `<p class="muted"><b>Alone:</b> ${t.solo}</p>` : ""}
+            <div class="row"><input type="number" step="0.1" inputmode="decimal" data-t="${t.id}" value="${r[t.id] ?? ""}" placeholder="score" class="num"><span class="muted">${t.unit}</span></div>
+            <p class="muted" style="font-size:13px">${t.thr.map((x, i) => x >= 99 ? "" : `${LEVELS[i + 1]} ${x}`).filter(Boolean).join(" · ")}${t.lower ? " (lower is better)" : ""}</p>
+            <div data-l="${t.id}">${l != null ? "Level on this test: <b>" + lvName(l) + "</b>" : ""}</div></div></div></div>`;
+        }).join("") : "";
       }).join("")}
-      <button class="btn" id="to-prof">See my profile ▶</button>`;
+      <button class="btn" id="to-prof">See my results ▶</button>`;
     app.querySelectorAll("[data-t]").forEach(inp => inp.oninput = () => {
-      const t = TESTS.find(x => x.id === inp.dataset.t); const v = inp.value === "" ? null : +inp.value;
+      const t = testById(inp.dataset.t); const v = inp.value === "" ? null : +inp.value;
       if (v == null) delete P().results[t.id]; else P().results[t.id] = v;
-      P().assessedAt = P().assessedAt || new Date().toISOString(); save();
-      const l = lvFrom(t.thr, v, t.lower); app.querySelector(`[data-l="${t.id}"]`).innerHTML = l != null ? "Your level: <b>" + lvName(l) + "</b>" : "";
+      P().assessedAt = P().assessedAt || today(); save();
+      const l = lvFrom(t.thr, v, t.lower); app.querySelector(`[data-l="${t.id}"]`).innerHTML = l != null ? "Level on this test: <b>" + lvName(l) + "</b>" : "";
     });
     $("#to-prof").onclick = () => go("#player-profile");
   }
   function iqTest() {
-    const ids = Object.keys(PLAYS).filter(id => PLAYS[id].steps.some(s => s.decide)).slice(0, 10);
+    const ids = Object.keys(PLAYS).filter(id => PLAYS[id].steps.some(s => s.decide)).sort(() => Math.random() - 0.5).slice(0, 10);
     let k = 0, score = 0;
     app.innerHTML = `<a href="#player-assess" class="muted">← Tests</a><div class="kicker" style="margin-top:10px">Basketball IQ</div><h2>Freeze and decide</h2>
       <p class="muted">The play runs, then freezes. You have 8 seconds to choose.</p><div id="iqn" class="pill or"></div><div id="iqh"></div>`;
     const run = () => {
       if (k >= ids.length) {
-        P().inapp.iq = score; save();
-        $("#iqn").textContent = "Done";
-        $("#iqh").innerHTML = `<div class="card"><div class="stat">${score} / 10</div><p>Your Basketball IQ level: <b>${lvName(lvFrom(IQ_THR, score))}</b></p><a class="btn" href="#player-assess">Back to tests ▶</a></div>`;
-        return;
+        P().inapp.iq = score; P().assessedAt = P().assessedAt || today(); save(); $("#iqn").textContent = "Done";
+        $("#iqh").innerHTML = `<div class="card"><div class="stat">${score} / 10</div><p>Basketball IQ level: <b>${lvName(lvFrom(testById("TIQ1").thr, score))}</b></p><a class="btn" href="#player-assess">Back to tests ▶</a></div>`; return;
       }
       $("#iqn").textContent = `Situation ${k + 1} / ${ids.length}`;
       Sim($("#iqh"), PLAYS[ids[k]], { quiz: true, timer: 8, onAnswer: ok => { if (ok) score++; }, onEnd: () => { k++; setTimeout(run, 700); } });
@@ -213,47 +352,62 @@
   }
   function gngTest() {
     app.innerHTML = `<a href="#player-assess" class="muted">← Tests</a><div class="kicker" style="margin-top:10px">Focus test</div><h2>Go / No-Go</h2>
-      <p class="muted">An arrow appears. Tap the pad as fast as you can. <b>But never tap on a red arrow.</b> 30 signals.</p>
-      <div class="gng" id="pad">TAP TO START</div><p id="gres"></p>`;
+      <p class="muted">An arrow appears. Tap the pad as fast as you can. <b>Never tap on a red arrow.</b> 30 signals.</p><div class="gng" id="pad">TAP TO START</div><p id="gres"></p>`;
     const pad = $("#pad"); let n = 0, ok = 0, cur = null, tm, started = false;
     const next = () => {
-      if (n >= 30) {
-        const pct = Math.round(ok / 30 * 100); P().inapp.gng = pct; save();
-        pad.textContent = pct + "%"; pad.style.color = "var(--or)";
-        $("#gres").innerHTML = `Your focus level: <b>${lvName(lvFrom(GNG_THR, pct))}</b> · <a href="#player-assess">Back to tests</a>`; return;
-      }
+      if (n >= 30) { const pct = Math.round(ok / 30 * 100); P().inapp.gng = pct; save(); pad.textContent = pct + "%"; pad.style.color = "var(--or)";
+        $("#gres").innerHTML = `Focus level: <b>${lvName(lvFrom(testById("TC2").thr, pct))}</b> · <a href="#player-assess">Back to tests</a>`; return; }
       pad.textContent = ""; cur = null;
-      setTimeout(() => {
-        const red = Math.random() < 0.3; cur = { red, hit: false };
+      setTimeout(() => { const red = Math.random() < 0.3; cur = { red, hit: false };
         pad.textContent = ["←", "→", "↑", "↓"][Math.floor(Math.random() * 4)]; pad.style.color = red ? "var(--red)" : "var(--grn)";
-        tm = setTimeout(() => { if (!cur.hit) { if (cur.red) ok++; } n++; next(); }, 750);
-      }, 400 + Math.random() * 600);
+        tm = setTimeout(() => { if (!cur.hit && cur.red) ok++; n++; next(); }, 750); }, 400 + Math.random() * 600);
     };
-    pad.onclick = () => {
-      if (!started) { started = true; next(); return; }
-      if (!cur || cur.hit) return; cur.hit = true; clearTimeout(tm);
-      if (!cur.red) ok++; n++; pad.textContent = cur.red ? "✗" : "✓"; setTimeout(next, 250);
+    pad.onclick = () => { if (!started) { started = true; next(); return; } if (!cur || cur.hit) return; cur.hit = true; clearTimeout(tm); if (!cur.red) ok++; n++; pad.textContent = cur.red ? "✗" : "✓"; setTimeout(next, 250); };
+  }
+  function rtTest() {
+    const cols = [["RED", "var(--red)"], ["GREEN", "var(--grn)"], ["BLUE", "var(--blue)"], ["YELLOW", "var(--yel)"]];
+    app.innerHTML = `<a href="#player-assess" class="muted">← Tests</a><div class="kicker" style="margin-top:10px">Reaction test</div><h2>Choice reaction</h2>
+      <p class="muted">A colour word appears. Tap the zone of that colour (the word, not its ink) as fast as you can. 20 signals.</p>
+      <div class="gng" id="sig" style="height:140px;font-size:48px">TAP A ZONE TO START</div>
+      <div class="rtz">${cols.map(([n, c], i) => `<button data-z="${i}" style="background:${c}">${n}</button>`).join("")}</div><p id="rres"></p>`;
+    let n = 0, times = [], cur = null, t0 = 0, started = false;
+    const next = () => {
+      if (n >= 20) { const avg = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 999; P().inapp.rt = avg; save();
+        $("#sig").textContent = avg + " ms"; $("#rres").innerHTML = `Reaction level: <b>${lvName(lvFrom(testById("TC1").thr, avg, true))}</b> · <a href="#player-assess">Back to tests</a>`; return; }
+      $("#sig").textContent = ""; cur = null;
+      setTimeout(() => { cur = Math.floor(Math.random() * 4); $("#sig").textContent = cols[cur][0]; $("#sig").style.color = cols[Math.floor(Math.random() * 4)][1]; t0 = performance.now(); }, 500 + Math.random() * 900);
     };
+    app.querySelectorAll("[data-z]").forEach(b => b.onclick = () => {
+      if (!started) { started = true; next(); return; } if (cur == null) return;
+      const ms = performance.now() - t0; times.push(+b.dataset.z === cur ? ms : ms + 300); n++; next();
+    });
   }
   function mentalTest() {
-    app.innerHTML = `<a href="#player-assess" class="muted">← Tests</a><div class="kicker" style="margin-top:10px">Mindset check</div><h2>Be honest. Nobody else sees this.</h2>
+    app.innerHTML = `<a href="#player-assess" class="muted">← Tests</a><div class="kicker" style="margin-top:10px">Mindset questionnaire</div><h2>Be honest. Nobody else sees this.</h2>
       <p class="muted">1 = never · 5 = always</p>
-      ${MENTAL_Q.map((q, i) => `<div class="card" style="margin-bottom:10px"><b>${q}</b><input class="range" type="range" min="1" max="5" value="3" data-m="${i}"><div class="muted" data-mv="${i}">3</div></div>`).join("")}
+      ${MENTAL_Q.map(([d, q], i) => `<div class="card" style="margin-bottom:10px"><b>${q}</b><input class="range" type="range" min="1" max="5" value="3" data-m="${i}"><div class="muted" data-mv="${i}">3</div></div>`).join("")}
       <button class="btn" id="m-go">Save ▶</button>`;
     app.querySelectorAll("[data-m]").forEach(r => r.oninput = () => app.querySelector(`[data-mv="${r.dataset.m}"]`).textContent = r.value);
     $("#m-go").onclick = () => {
-      const v = [...app.querySelectorAll("[data-m]")].map(r => +r.value);
-      P().inapp.mental = Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100; save(); go("#player-assess");
+      const dims = {}; app.querySelectorAll("[data-m]").forEach(r => { const d = MENTAL_Q[+r.dataset.m][0]; (dims[d] = dims[d] || []).push(+r.value); });
+      P().inapp.mentalDims = Object.fromEntries(Object.entries(dims).map(([k, v]) => [k, Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100]));
+      P().assessedAt = P().assessedAt || today(); save(); go("#player-assess");
     };
   }
   function profileView() {
     if (!P().profile) return onboarding();
-    const lv = levels(); const pr = priorities();
-    const byP = {}; Object.keys(SKILLS).forEach(s => (byP[SKILLS[s].pillar] = byP[SKILLS[s].pillar] || []).push(s));
-    app.innerHTML = `<div class="kicker">Player pathway</div><h2>${esc(P().profile.name)}'s profile</h2>${pnav("profile")}
-      <div class="grid g2">${PILLARS.map(p => `<div class="card"><h3>${p}</h3>${(byP[p] || []).map(s => `<div class="skillrow"><span>${SKILLS[s].name}</span><b>${lv[s] != null ? lvName(lv[s]) : '<span class="muted">Not tested</span>'}</b>${lv[s] != null ? ladder(lv[s]) : ""}</div>`).join("")}</div>`).join("")}</div>
-      <div class="sp"></div><div class="card"><div class="kicker">Your priorities</div>
-      ${pr.length ? `<h3>${pr.map(s => SKILLS[s].name).join(" · ")}</h3><p class="muted">Your weakest skills first, max one per area. Shooting is trained in every session.</p><a class="btn" href="#player-plan">See my plan ▶</a>` : `<p>Complete at least 4 tests to get your priorities.</p><a class="btn" href="#player-assess">Go to tests ▶</a>`}</div>`;
+    const lv = levels(); const pr = priorities(); const ov = overall();
+    app.innerHTML = `<div class="kicker">Player pathway</div><h2>${esc(P().profile.name)}'s results</h2>${pnav("profile")}
+      ${ov != null ? `<div class="card"><div class="muted">Overall level (median of your skills)</div><div class="stat">${lvName(ov)}</div><p><b>${LEVEL_INFO[ov].focus}</b> ${LEVEL_INFO[ov].detail} <span class="muted">· ${LEVEL_INFO[ov].usab}</span></p>
+        <p class="muted">Your non-negotiables: ${NON_NEG[ov].join(" · ")}</p></div><div class="sp"></div>` : ""}
+      ${pr.length ? `<div class="card"><div class="kicker">Your priorities</div><h3>${pr.map(s => SKILLS[s].name).join(" · ")}</h3><p class="muted">Chosen from your gaps, your position (${P().profile.pos}) and your season phase. One per area.</p><a class="btn" href="#player-plan">See my 12-week program ▶</a></div>` :
+        `<div class="card"><p>Complete at least 5 tests to get your priorities.</p><a class="btn" href="#player-assess">Go to tests ▶</a></div>`}
+      <div class="sp"></div>
+      ${DOMAINS.map(d => { const ss = Object.keys(SKILLS).filter(s => SKILLS[s].domain === d); return `<div class="card" style="margin-bottom:12px"><h3>${d}</h3>${ss.map(s => {
+        const l = lv[s]; const nxt = l != null && l < 4 ? SKILLS[s].lv[l + 1] : null;
+        return `<div class="skillrow"><span>${SKILLS[s].name}${pr.includes(s) ? ' <span class="pill or">priority</span>' : ""}</span><b>${l != null ? lvName(l) : '<span class="muted">Not tested</span>'}</b>${l != null ? ladder(l) : ""}
+          ${l != null ? `<div class="muted" style="grid-column:1/-1;font-size:13px">Now: ${SKILLS[s].lv[l]}${nxt && nxt !== "—" ? ` → Next: ${nxt}` : ""}</div>` : ""}</div>`;
+      }).join("")}</div>`; }).join("")}`;
   }
   function drillCard(s, extra = "") {
     const d = DRILLS[s]; const t = P().tier[s] || 0; const lv = levels()[s];
@@ -261,44 +415,44 @@
       <div class="kicker">${SKILLS[s].name}${lv != null ? " · " + LEVELS[lv] : ""}</div><h3>${d.name}</h3>
       <div class="tiers">${TIERS.map((n, i) => `<span class="${i === t ? "cur" : i < t ? "ok" : ""}">${i < t ? "✓ " : ""}${n}</span>`).join("")}</div>
       <p><b>Now:</b> ${d.tiers[t]}</p>
-      <div class="kv"><b>Focus</b><span>"${d.cue}"</span><b>Volume</b><span>${d.volume}</span><b>Success</b><span>${d.success}</span>${t >= 1 ? `<b>Brain load</b><span>${d.cognitive}</span>` : ""}<b>Gear</b><span>${d.gear}</span><b>Source</b><span class="muted">${d.source}</span></div>
-      ${d.sim ? `<a class="btn ghost sm" href="#player-iq">Open the simulator ▶</a>` : ""}${extra}</div></div></div>`;
-  }
-  function sessionSkills() {
-    const pr = priorities(); const list = [...pr];
-    if (!list.some(s => s.startsWith("TI"))) list.push(levels().TI1 != null && levels().TI1 < (levels().TI2 ?? 9) ? "TI1" : "TI2");
-    return list;
+      <div class="kv"><b>Goal</b><span>${d.goal}</span><b>Focus cue</b><span>"${d.cue}"</span><b>Volume</b><span>${d.volume}</span><b>Success</b><span>${d.success}</span>${t >= 1 && d.cognitive !== "—" ? `<b>Brain load</b><span>${d.cognitive} <span class="muted">(2 sets out of 3; if quality drops under 80 %, lower the brain load, never the skill)</span></span>` : ""}<b>Gear</b><span>${d.gear}</span>${lv != null && lv < 4 ? `<b>Level target</b><span>${SKILLS[s].lv[Math.min(4, lv + 1)]}</span>` : ""}<b>Source</b><span class="muted">${d.source}</span></div>
+      ${/^IQ|^DE4/.test(s) ? `<a class="btn ghost sm" href="#player-iq">Open the simulator ▶</a>` : ""}${extra}</div></div></div>`;
   }
   function planView() {
     if (!P().profile) return onboarding();
-    const pr = priorities(); const c = cadence();
-    if (!pr.length) return go("#player-profile");
-    app.innerHTML = `<div class="kicker">Player pathway</div><h2>Your plan</h2>${pnav("plan")}
+    const pr = priorities(); if (!pr.length) return go("#player-profile");
+    const sc = schedule(); const ss = sessions(); const keys = Object.keys(ss);
+    const start = P().assessedAt || today();
+    const blocks = [["Weeks 1-4", "Build", "Tiers 1-2: clean technique, then on the move. Retest your priorities at the end of week 4."],
+      ["Weeks 5-8", "Load", "Tiers 2-3: chain skills, add brain load. Retest at the end of week 8."],
+      ["Weeks 9-12", "Perform", "Tiers 3-4: game speed and pressure. Full battery at the end of week 12, then a new program."]];
+    app.innerHTML = `<div class="kicker">Player pathway</div><h2>Your 12-week program</h2>${pnav("plan")}
       <div class="grid g3">
-        <div class="card"><div class="muted">Sessions / week</div><div class="stat">${c.sessions}</div></div>
-        <div class="card"><div class="muted">Session length</div><div class="stat">${c.length} min</div></div>
-        <div class="card"><div class="muted">Weekly cap (club + IMPROVE)</div><div class="stat">${c.cap} h</div></div>
+        <div class="card"><div class="muted">Sessions / week</div><div class="stat">${sc.n}</div><div class="muted">${sc.days.map(d => DAYN[d]).join(" · ") || "Pick your days in Profile"}</div></div>
+        <div class="card"><div class="muted">Session length</div><div class="stat">${sc.len} min</div><div class="muted">${sc.ph.name}: ${sc.ph.goal}</div></div>
+        <div class="card"><div class="muted">Weekly cap (club + IMPROVE)</div><div class="stat">${sc.cap} h</div><div class="muted">${Math.max(0, sc.left).toFixed(1)} h left after club · ${sc.a.rest} rest day(s)</div></div>
       </div>
-      ${c.sessions === 0 ? `<div class="notice" style="margin-top:12px">Your club schedule already fills your weekly cap. Rest is part of training: one short 25-min session max, on a light day.</div>` : ""}
-      <p class="muted">Each drill climbs 4 tiers. You move up after <b>2 sessions in a row at 80 %</b>. After the last tier, you retest the skill to reach the next level. Retest everything every 4 weeks.</p>
-      <h3>Warm-up, every session</h3>${drillCard("PH6")}
-      <h3>Your priorities</h3>${sessionSkills().map(s => drillCard(s)).join("")}
-      <h3>Mindset, every session</h3>${drillCard("ME1")}
+      <div class="notice" style="margin-top:12px">${sc.a.note} ${sc.ph.note}${sc.n === 0 ? " Your club schedule already fills your week: rest is training too." : ""}</div>
+      <div class="sp"></div><h3>The 3 blocks</h3><div class="grid g3">${blocks.map(([w, n, t]) => `<div class="card"><div class="kicker">${w}</div><h3>${n}</h3><p class="muted">${t}</p></div>`).join("")}</div>
+      <p class="muted">Started ${start}. Move up a tier after <b>2 sessions in a row at 80 %</b>. After tier 4, retest the skill to level up.</p>
+      <div class="sp"></div><h3>Your week</h3><div class="week">${DAYN.map((d, i) => { const k = sc.days.indexOf(i); return `<div class="${k >= 0 ? "on" : ""}"><b>${d}</b><span>${k >= 0 ? "Session " + keys[k % keys.length] : (P().profile.days || []).includes(i) ? "Free" : "Club / rest"}</span></div>`; }).join("")}</div>
+      ${keys.map(k => `<div class="sp"></div><div class="kicker">Session ${k} · ${sc.len} min</div><h3>${ss[k].map(s => SKILLS[s].name).join(" → ")}</h3>${ss[k].map(s => drillCard(s)).join("")}`).join("")}
       <a class="btn" href="#player-train">Start today's session ▶</a>`;
   }
   function train() {
     if (!P().profile) return onboarding();
     if (!priorities().length) return go("#player-assess");
-    const list = ["PH6", ...sessionSkills(), "ME1"];
-    app.innerHTML = `<div class="kicker">Player pathway</div><h2>Today's session</h2>${pnav("train")}
-      <div class="card"><h3>Readiness check</h3><p class="muted">How do you feel today?</p>
+    const ss = sessions(); const keys = Object.keys(ss);
+    const nSess = new Set(P().logs.map(l => l.date)).size; const k = keys[nSess % keys.length];
+    app.innerHTML = `<div class="kicker">Player pathway</div><h2>Today: session ${k}</h2>${pnav("train")}
+      <div class="card"><h3>Readiness check</h3><p class="muted">Sleep, fatigue, pain: how do you feel today?</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-r="g">🟢 Ready</button><button class="btn ghost sm" data-r="o">🟠 Tired</button><button class="btn ghost sm" data-r="r">🔴 Pain or no sleep</button></div><div id="rd"></div></div>
       <div id="sess"></div>`;
     app.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
       const r = b.dataset.r;
-      if (r === "r") { $("#rd").innerHTML = `<div class="notice" style="margin-top:10px">No training today. Rest, sleep, and if the pain stays, see a health professional. Coming back healthy is part of the plan.</div>`; $("#sess").innerHTML = ""; return; }
+      if (r === "r") { $("#rd").innerHTML = `<div class="notice" style="margin-top:10px">No training today. Rest and sleep. If the pain stays, see a health professional. Coming back healthy is part of the plan.</div>`; $("#sess").innerHTML = ""; return; }
       $("#rd").innerHTML = r === "o" ? `<div class="notice" style="margin-top:10px">Short version today: 25 minutes, half the volume, same quality.</div>` : "";
-      renderSession(list);
+      renderSession(ss[k]);
     });
   }
   function renderSession(list) {
@@ -308,7 +462,7 @@
       `<button class="btn" id="s-save">Save my session ▶</button><div id="s-res"></div>`;
     app.querySelectorAll("[data-x]").forEach(r => r.oninput = () => app.querySelector(`[data-xv="${r.dataset.x}"]`).textContent = r.value + "%");
     $("#s-save").onclick = () => {
-      const msgs = []; const date = new Date().toISOString().slice(0, 10);
+      const msgs = []; const date = today();
       app.querySelectorAll("[data-x]").forEach(r => {
         const s = r.dataset.x, pct = +r.value, t = P().tier[s] || 0;
         P().logs.push({ date, s, t, pct });
@@ -317,8 +471,8 @@
           if (P().streak[s] >= 2) {
             P().streak[s] = 0;
             if (t < 3) { P().tier[s] = t + 1; msgs.push(`⬆ <b>${SKILLS[s].name}</b>: next tier unlocked (${TIERS[t + 1]}).`); }
-            else if (!["PH6", "ME1"].includes(s)) { P().retest[s] = true; msgs.push(`🏁 <b>${SKILLS[s].name}</b>: all tiers mastered. Retest this skill to level up.`); }
-          } else msgs.push(`✓ <b>${SKILLS[s].name}</b>: 80 % reached. One more session to move up.`);
+            else if (!["PH6", "ME2"].includes(s)) { P().retest[s] = true; msgs.push(`🏁 <b>${SKILLS[s].name}</b>: all tiers mastered. Retest this skill to level up.`); }
+          } else msgs.push(`✓ <b>${SKILLS[s].name}</b>: 80 % reached. One more session at 80 % to move up.`);
         } else { P().streak[s] = 0; msgs.push(`↻ <b>${SKILLS[s].name}</b>: ${pct} %. Same tier next time, focus on quality.`); }
       });
       save();
@@ -330,13 +484,16 @@
     if (!P().profile) return onboarding();
     const logs = P().logs; const days = [...new Set(logs.map(l => l.date))];
     const re = Object.keys(P().retest).filter(k => P().retest[k]);
-    const since = P().assessedAt ? Math.floor((Date.now() - new Date(P().assessedAt)) / 864e5) : 0;
+    const since = P().assessedAt ? Math.floor((Date.now() - new Date(P().assessedAt + "T12:00:00")) / 864e5) : 0;
+    const week = Math.min(12, Math.floor(since / 7) + 1);
+    const planned = schedule().n * Math.max(1, Math.ceil((since + 1) / 7));
+    const adherence = planned ? Math.min(100, Math.round(days.length / planned * 100)) : 0;
     app.innerHTML = `<div class="kicker">Player pathway</div><h2>Your progress</h2>${pnav("progress")}
-      <div class="grid g3"><div class="card"><div class="muted">Sessions</div><div class="stat">${days.length}</div></div>
-      <div class="card"><div class="muted">Drills logged</div><div class="stat">${logs.length}</div></div>
-      <div class="card"><div class="muted">Days since your test</div><div class="stat">${since}</div></div></div>
-      ${since >= 28 ? `<div class="notice" style="margin-top:12px">4 weeks have passed: time to retest. <a href="#player-assess">Retest now</a></div>` : ""}
-      ${re.length ? `<div class="notice" style="margin-top:12px">Ready to retest: ${re.map(s => SKILLS[s].name).join(", ")}. <a href="#player-assess">Go to tests</a></div>` : ""}
+      <div class="grid g3"><div class="card"><div class="muted">Program week</div><div class="stat">${week} / 12</div></div>
+      <div class="card"><div class="muted">Sessions done</div><div class="stat">${days.length}</div></div>
+      <div class="card"><div class="muted">Plan followed</div><div class="stat">${adherence}%</div><div class="muted">Consistency target: 80 %</div></div></div>
+      ${[4, 8, 12].some(w => since >= w * 7 - 1 && since < w * 7 + 6) ? `<div class="notice" style="margin-top:12px">Retest week: retest your priorities now. <a href="#player-assess">Go to tests</a></div>` : ""}
+      ${re.length ? `<div class="notice" style="margin-top:12px">Ready to retest: ${re.map(s => SKILLS[s].name).join(", ")}. <a href="#player-assess-full">Go to tests</a></div>` : ""}
       <div class="sp"></div><div class="card"><h3>Skill by skill</h3>
       ${Object.keys(DRILLS).filter(s => logs.some(l => l.s === s)).map(s => {
         const L = logs.filter(l => l.s === s).slice(-12);
@@ -344,10 +501,19 @@
           <svg viewBox="0 0 120 30" style="grid-column:1/-1;width:100%;height:40px"><line x1="0" x2="120" y1="${30 - 0.8 * 28}" y2="${30 - 0.8 * 28}" stroke="#40cc73" stroke-dasharray="2 2" stroke-width=".6"/><polyline fill="none" stroke="#ff781c" stroke-width="1.6" points="${L.map((l, i) => `${L.length === 1 ? 60 : i * 120 / (L.length - 1)},${30 - l.pct / 100 * 28}`).join(" ")}"/></svg></div>`;
       }).join("") || '<p class="muted">No session logged yet.</p>'}</div>`;
   }
+  function frameworkPlayer() {
+    app.innerHTML = `<div class="kicker">Framework</div><h2>Player development framework</h2>
+      <p class="muted">${Object.keys(SKILLS).length} skills · 5 levels · ${TESTS.length} tests · one 4-tier drill progression per skill.</p>
+      <div class="grid g3">${LEVEL_INFO.map((l, i) => `<div class="card"><div class="kicker lv-${i}">${l.name}</div><h3>${l.focus}</h3><p class="muted">${l.detail}<br>${l.usab}</p></div>`).join("")}</div>
+      <div class="sp"></div>
+      ${DOMAINS.map(d => `<div class="card" style="margin-bottom:12px"><h3>${d}</h3><div class="scroll"><table class="fw"><thead><tr><th>Skill</th>${LEVELS.map(l => `<th>${l}</th>`).join("")}<th>Tests</th></tr></thead>
+        <tbody>${Object.entries(SKILLS).filter(([, s]) => s.domain === d).map(([k, s]) => `<tr><td><b>${s.name}</b><br><span class="muted">${k}</span></td>${s.lv.map(t => `<td>${t}</td>`).join("")}<td>${s.tests.join(", ")}</td></tr>`).join("")}</tbody></table></div></div>`).join("")}
+      <a class="btn" href="#player">Start my pathway ▶</a>`;
+  }
   function about() {
     app.innerHTML = `<div class="kicker">About</div><h2>IMPROVE Academy</h2>
-      <p>Train yourself, by yourself, with a plan. A coaching method built on FIBA, USA Basketball, Impact Basketball and NBA player-development standards, reformulated by IMPROVE.</p>
-      <div class="card"><h3>Your data</h3><p class="muted">Your progress is stored on this device only. Save a backup or move it to another device.</p>
+      <p>Train yourself, by yourself, with a plan. A method built on FIBA, USA Basketball, Impact Basketball and NBA player-development standards, reformulated by IMPROVE.</p>
+      <div class="card"><h3>Your data</h3><p class="muted">Your progress is stored on this device only. Save a backup to move it to another device.</p>
       <button class="btn sm" id="exp">Download my backup</button> <label class="btn ghost sm">Restore a backup<input type="file" id="imp" accept="application/json" hidden></label>
       <button class="btn ghost sm" id="rst">Reset everything</button></div>`;
     $("#exp").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })); a.download = "improve-academy-backup.json"; a.click(); };
@@ -362,11 +528,17 @@
     const h = location.hash.replace(/^#/, "").split("-");
     document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === h[0]));
     window.scrollTo(0, 0);
-    if (h[0] === "coach") { if (h[1] === "lesson") return lesson(h[2]); if (h[1] === "lab") return lab(); return coachHome(); }
+    if (h[0] === "coach") {
+      if (h[1] === "lesson") return lesson(h[2]);
+      if (h[1] === "lab") return lab(h.slice(2).join("_") || null);
+      return ({ assess: coachAssess, all: coachAll, concepts, setup: coachOnboarding }[h[1]] || coachHome)();
+    }
     if (h[0] === "player") {
-      const v = { assess, profile: profileView, plan: planView, train, progress, iq: iqTest, gng: gngTest, mental: mentalTest }[h[1]];
+      if (h[1] === "assess") return assess(h[2]);
+      const v = { me: () => onboarding(true), profile: profileView, plan: planView, train, progress, iq: iqTest, gng: gngTest, rt: rtTest, mental: mentalTest }[h[1]];
       return v ? v() : playerHome();
     }
+    if (h[0] === "framework") return h[1] === "coach" ? frameworkCoach() : frameworkPlayer();
     if (h[0] === "about") return about();
     home();
   }
