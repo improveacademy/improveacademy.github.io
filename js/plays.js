@@ -9,7 +9,7 @@ const S = {
 
 window.PLAYS = {
   give_go: {
-    title: "Give-and-go", cat: "2-man action",
+    title: "Give-and-go", cat: "2-player action",
     start: { 1: S.LSL, 2: S.RSL, 3: S.RW, 4: S.LW, 5: S.RB }, ball: 1,
     steps: [
       { text: "1 passes to the wing.", pass: [1, 4] },
@@ -18,7 +18,7 @@ window.PLAYS = {
     ]
   },
   pnr: {
-    title: "Pick-and-roll", cat: "2-man action",
+    title: "Pick-and-roll", cat: "2-player action",
     start: { 1: S.TOP, 2: S.LC, 3: S.RC, 4: S.LW, 5: S.RE }, ball: 1,
     def: { 1: [0, 8.2], 5: [1.9, 5.0] },
     steps: [
@@ -29,7 +29,7 @@ window.PLAYS = {
     ]
   },
   dho: {
-    title: "Dribble handoff (DHO)", cat: "2-man action",
+    title: "Dribble handoff (DHO)", cat: "2-player action",
     start: { 5: S.TOP, 2: S.RW, 1: S.LW, 3: S.RC, 4: S.LB }, ball: 5,
     def: { 2: [4.9, 5.5] },
     steps: [
@@ -40,7 +40,7 @@ window.PLAYS = {
     ]
   },
   pin_down: {
-    title: "Pin-down (down screen)", cat: "2-man action",
+    title: "Pin-down (down screen)", cat: "2-player action",
     start: { 1: S.TOP, 2: S.LB, 4: S.LW, 3: S.RW, 5: S.RE }, ball: 1,
     def: { 2: [-1.7, 2.6] },
     steps: [
@@ -114,7 +114,7 @@ window.PLAYS = {
     ]
   },
   stagger: {
-    title: "Stagger screen", cat: "3-man action",
+    title: "Stagger screen", cat: "3-player action",
     start: { 1: S.TOP, 2: S.LC, 4: [-2.6, 2.0], 5: [-2.6, 4.2], 3: S.RW }, ball: 1,
     def: { 2: [-6.0, 1.4] },
     steps: [
@@ -125,7 +125,7 @@ window.PLAYS = {
     ]
   },
   spain_pnr: {
-    title: "Spain pick-and-roll", cat: "3-man action",
+    title: "Spain pick-and-roll", cat: "3-player action",
     start: { 1: S.TOP, 5: S.RE, 2: [-0.6, 6.2], 3: S.RC, 4: S.LC }, ball: 1,
     def: { 5: [1.9, 5.0] },
     steps: [

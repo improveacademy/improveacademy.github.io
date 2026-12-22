@@ -2,7 +2,7 @@
 (function () {
   const S = { TOP: [0, 9.2], LSL: [-2.6, 8.6], RSL: [2.6, 8.6], LW: [-5.6, 6.3], RW: [5.6, 6.3], LC: [-6.9, 0.9], RC: [6.9, 0.9], LE: [-2.45, 5.8], RE: [2.45, 5.8], LB: [-2.2, 2.2], RB: [2.2, 2.2] };
   Object.assign(window.PLAYS, {
-    short_roll: { title: "Short roll vs blitz (4-on-3)", cat: "2-man action",
+    short_roll: { title: "Short roll vs blitz (4-on-3)", cat: "2-player action",
       start: { 1: S.TOP, 5: S.RE, 2: S.LC, 3: S.RC, 4: S.LW }, ball: 1, def: { 1: [0, 8.2], 5: [1.9, 5.0], 4: [-4.4, 5.0], 2: [-5.8, 1.6], 3: [5.8, 1.6] },
       steps: [
         { text: "Ball screen. Both defenders jump the ball handler: blitz.", moves: [{ p: 5, to: [0.9, 8.3], type: "screen" }, { p: 1, to: [2.4, 8.8], type: "dribble" }], dmoves: [{ d: 5, to: [2.0, 9.4] }, { d: 1, to: [3.0, 8.6] }] },
