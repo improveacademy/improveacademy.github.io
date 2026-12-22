@@ -24,31 +24,100 @@
   const ladder = (i, n = 5) => `<div class="ladder">${Array.from({ length: n }, (_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>`;
   const sel = (id, opts, val) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${v === val ? " selected" : ""}>${l}</option>`).join("")}</select>`;
 
-  // ---------- home ----------
+  // ---------- home (marketing) ----------
   function home() {
+    const nSit = Object.keys(PLAYS).filter(id => PLAYS[id].steps.some(s => s.decide)).length;
     app.innerHTML = `
-    <section class="hero">
-      <div class="kicker">The online basketball academy · practical, not theoretical</div>
-      <h1>Get better.<br><span class="or">Every day.</span></h1>
-      <p>Two pathways, one method: learn with video and interactive simulators, test yourself, and follow a plan built for your level, your position and your schedule.</p>
+    <section class="mhero">
+      <div class="kicker">Basketball training, reinvented</div>
+      <h1>Stop guessing.<br><span class="or">Start improving.</span></h1>
+      <p class="lead">The online academy that tests you on real basketball, builds your plan, and trains you in loops until it sticks. For players. For coaches.</p>
+      <div class="ctas"><a class="btn big" href="#player">Free player test ▶</a><a class="btn big ghost" href="#coach">Free coach test ▶</a></div>
+      <p class="muted small">100 % free test · starts in 20 seconds · no credit card</p>
     </section>
-    <div class="grid g2">
-      <a class="card link track" href="#coach"><div class="bgnum">C</div>
-        <div class="kicker">For coaches</div><div class="big">COACH<br>PATHWAY</div>
-        <ul><li>${COACH_DOMAINS.reduce((n, d) => n + d.comps.length, 0)} competencies, 4 levels, from youth coach to pro staff</li><li>Situation test → your personal training loops</li><li>${Object.keys(PLAYS).length} interactive simulations, freeze-and-decide</li></ul>
-        <span class="btn">Start coaching ▶</span></a>
-      <a class="card link track" href="#player"><div class="bgnum">P</div>
-        <div class="kicker">For players</div><div class="big">PLAYER<br>PATHWAY</div>
-        <ul><li>${Object.keys(SKILLS).length} skills, 5 levels, from Rookie to Elite</li><li>${TESTS.length} tests to measure every skill</li><li>A 12-week program built for you</li></ul>
-        <span class="btn">Start training ▶</span></a>
-    </div>
-    <div class="sp"></div>
-    <div class="grid g3">
-      <a class="card link" href="#framework-player"><h3>Player framework</h3><p class="muted">Every skill, level by level: what a Rookie does, what an Elite player does.</p></a>
-      <a class="card link" href="#framework-coach"><h3>Coach framework</h3><p class="muted">${COACH_DOMAINS.length} domains, ${COACH_DOMAINS.reduce((n, d) => n + d.comps.length, 0)} competencies, ${CONCEPTS.length} concepts to master.</p></a>
-      <a class="card link" href="#coach-lab"><h3>Simulator lab</h3><p class="muted">Every action step by step. The play freezes: you decide.</p></a>
-    </div>`;
+    <section class="mband">
+      <div class="vs"><div><div class="kicker muted">The old way</div><h3>Random drills. Theory. Hope.</h3><p class="muted">Hours of practice without a plan. Clinics full of slides. No idea if you're getting better.</p></div>
+      <div class="arrow">→</div>
+      <div><div class="kicker">The IMPROVE way</div><h3>Test. Train. Loop. Level up.</h3><p>Every skill measured. Every session planned for you. Every rep counts toward the next level.</p></div></div>
+    </section>
+    <section><div class="kicker">Why IMPROVE is different</div><h2>Built on the court, not on paper.</h2>
+      <div class="grid g2 feat">
+        <div class="card"><div class="ico">🏀</div><h3>Practical, not theoretical</h3><p class="muted">No lectures. You face real game situations and real drills, from day one.</p></div>
+        <div class="card"><div class="ico">⏸</div><h3>Plays that freeze</h3><p class="muted">The play stops at the key moment. What is it? What do you call? Decide like in a game.</p></div>
+        <div class="card"><div class="ico">🎯</div><h3>A plan made for you</h3><p class="muted">Your age, your position, your schedule, your gaps. Nobody gets the same program.</p></div>
+        <div class="card"><div class="ico">📈</div><h3>Proof, not promises</h3><p class="muted">Hit 80 % twice and you move up. Retest every 4 weeks. You see your progress in numbers.</p></div>
+      </div></section>
+    <section><div class="kicker">How it works</div><h2>Three steps. That's it.</h2>
+      <div class="steps3"><div><b>1</b><h3>Take the free test</h3><p class="muted">On the court and in the app. ${TESTS.length} tests for players, ${nSit} live situations for coaches.</p></div>
+      <div><b>2</b><h3>Get your profile</h3><p class="muted">Your level, skill by skill. Your 3 priorities. What to fix first.</p></div>
+      <div><b>3</b><h3>Train in loops</h3><p class="muted">Short sessions, built for you. Miss it? It comes back. Nail it? You level up.</p></div></div></section>
+    <section class="grid g2">
+      <a class="card link prog" href="#program-player"><div class="kicker">For players</div><h2>The Player Program</h2><p>From your first crossover to pro-level decisions. 5 levels. ${Object.keys(SKILLS).length} skills. A new plan every 12 weeks.</p><span class="btn">See the program ▶</span></a>
+      <a class="card link prog" href="#program-coach"><div class="kicker">For coaches</div><h2>The Coach Program</h2><p>See it, name it, call it. ${nSit} game situations, training loops, and the lessons behind every call.</p><span class="btn">See the program ▶</span></a>
+    </section>
+    <section class="founder card"><div class="kicker">Created by</div><h3>Coach Wadii Baba</h3><p class="muted">Former national-team assistant coach. Pioneer of video and stats analysis in Moroccan basketball. IMPROVE is the method he uses with players and coaches, now in your pocket.</p></section>
+    <section class="mfinal"><h2>Your next level starts with one test.</h2><div class="ctas"><a class="btn big" href="#player">I'm a player ▶</a><a class="btn big ghost" href="#coach">I'm a coach ▶</a></div></section>`;
   }
+  function programPlayer() {
+    app.innerHTML = `<section class="mhero"><div class="kicker">The Player Program</div><h1>Train like a pro.<br><span class="or">By yourself. With a plan.</span></h1>
+      <p class="lead">Test every skill. Get the exact drills you need. Level up in loops: Rookie to Elite.</p>
+      <div class="ctas"><a class="btn big" href="#player">Take the free test ▶</a></div><p class="muted small">Free · about 30 minutes on the court · results right away</p></section>
+      <section><h2>5 levels. One goal: game-ready.</h2><div class="ladder5">${LEVEL_INFO.map((l, i) => `<div class="lv lv-b${i}"><b>${l.name}</b><span>${l.focus}</span></div>`).join("")}</div>
+      <p class="muted">You only move up when you prove it: 80 % twice, then a retest.</p></section>
+      <section><h2>What you get</h2><div class="grid g2 feat">
+        <div class="card"><h3>Your skill map</h3><p class="muted">Dribble, shooting, finishing, defense, IQ, body, mind. See exactly where you stand.</p></div>
+        <div class="card"><h3>A 12-week program</h3><p class="muted">Built around your age, position, schedule and equipment. Hoop or no hoop.</p></div>
+        <div class="card"><h3>Drill videos</h3><p class="muted">Every drill demonstrated. 4 steps from easy to game pressure.</p></div>
+        <div class="card"><h3>Brain training</h3><p class="muted">Decisions, reaction, focus. Built into your drills, not on the side.</p></div></div></section>
+      <section class="mfinal"><h2>Find out your level today.</h2><a class="btn big" href="#player">Start my free test ▶</a></section>`;
+  }
+  function programCoach() {
+    const nSit = Object.keys(PLAYS).filter(id => PLAYS[id].steps.some(s => s.decide)).length;
+    app.innerHTML = `<section class="mhero"><div class="kicker">The Coach Program</div><h1>See it. Name it.<br><span class="or">Call it.</span></h1>
+      <p class="lead">Great coaches don't memorize plays. They read the game. We train that, with live situations that freeze and ask for your call.</p>
+      <div class="ctas"><a class="btn big" href="#coach">Take the free coach test ▶</a></div><p class="muted small">Free · ${nSit} situations · about 10 minutes</p></section>
+      <section><h2>How you'll train</h2><div class="steps3">
+        <div><b>1</b><h3>Watch</h3><p class="muted">A real game situation plays out on the court.</p></div>
+        <div><b>2</b><h3>Freeze & decide</h3><p class="muted">What is it? What do you call? Answer against the clock.</p></div>
+        <div><b>3</b><h3>Loop</h3><p class="muted">Miss it and it comes back with the lesson. Nail it and the clock gets faster, until it's instinct.</p></div></div></section>
+      <section><h2>From first practice to running a program</h2><div class="ladder5 four">${COACH_LEVELS.map((l, i) => `<div class="lv lv-b${i + 1}"><b>${l.name}</b><span>${l.ref}</span></div>`).join("")}</div></section>
+      <section><h2>What you get</h2><div class="grid g2 feat">
+        <div class="card"><h3>Your coaching profile</h3><p class="muted">What you recognise, what you call right, and the gaps for your role.</p></div>
+        <div class="card"><h3>Daily training loops</h3><p class="muted">5 minutes a day. The situations you miss, until you don't.</p></div>
+        <div class="card"><h3>The simulator lab</h3><p class="muted">Every action step by step: 2-player, 3-player, systems, zones, defense, transition.</p></div>
+        <div class="card"><h3>Lessons that matter</h3><p class="muted">Short, practical, linked to your mistakes. With an on-court task every time.</p></div></div></section>
+      <section class="mfinal"><h2>How well do you really read the game?</h2><a class="btn big" href="#coach">Find out for free ▶</a></section>`;
+  }
+
+  // ---------- progressive lead capture (free tests) ----------
+  const CFG = window.IMPROVE_CONFIG || {};
+  function sendLead(kind, step, data) {
+    S.lead = S.lead || {}; S.lead[kind] = { ...(S.lead[kind] || {}), ...data, ["s" + step]: today() }; save();
+    if (!CFG.leadsEndpoint) return;
+    try {
+      fetch(CFG.leadsEndpoint, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ _subject: `IMPROVE Academy lead · ${kind} · step ${step}`, kind, step, ...S.lead[kind] }) }).catch(() => { });
+    } catch (e) { }
+  }
+  const leadOf = kind => (S.lead || {})[kind] || {};
+  function gate(kind, step, total, title, sub, fields, next, host) {
+    const el = host || app;
+    el.innerHTML = `<div class="gate card"><div class="gsteps">${Array.from({ length: total }, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join("")}</div>
+      <div class="kicker">Step ${step} of ${total} · ${step === 1 ? "20 seconds" : "10 seconds"}</div><h2>${title}</h2><p class="muted">${sub}</p>
+      <form id="gform" class="form" novalidate>${fields.map(f => `<label>${f.label}${f.opt ? ' <span class="muted">(optional)</span>' : ""}</label>${f.html || `<input id="g-${f.id}" type="${f.type || "text"}" ${f.ph ? `placeholder="${f.ph}"` : ""} autocomplete="${f.ac || "on"}" value="${esc(leadOf(kind)[f.id] || "")}">`}`).join("")}
+      <div id="gerr" class="err"></div><button class="btn big" type="submit">${step === total ? (kind === "player" ? "Build my program ▶" : "Show my results ▶") : "Continue ▶"}</button></form>
+      <p class="muted small">🔒 Free. We only use this to send your results and training tips. No spam, unsubscribe anytime.</p></div>`;
+    el.querySelector("#gform").onsubmit = e => {
+      e.preventDefault(); const data = {};
+      for (const f of fields) {
+        const v = (el.querySelector("#g-" + f.id).value || "").trim(); data[f.id] = v;
+        if (!f.opt && !v) { el.querySelector("#gerr").textContent = `Please fill in: ${f.label}.`; return; }
+        if (f.type === "email" && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { el.querySelector("#gerr").textContent = "Please enter a valid email."; return; }
+      }
+      sendLead(kind, step, data); next(data);
+    };
+  }
+  const selF = (id, label, opts) => ({ id, label, html: sel("g-" + id, opts, opts[0][0]) });
 
   // =====================================================================
   // COACH
@@ -109,8 +178,13 @@
       o.n++; o.tier += s.tier + (s.mastered ? 1 : 0); if (s.mastered) o.mastered++; if (d) { o.tested++; if (d.rec) o.rec++; if (d.dec) o.dec++; } });
     return cats;
   }
+  function coachStart() {
+    gate("coach", 1, 3, "Your free coach test", "Watch real game situations. Recognise them. Make the call. It starts with your name.",
+      [{ id: "name", label: "Name", ph: "Coach ...", ac: "name" }, { id: "email", label: "Email", type: "email", ph: "you@email.com", ac: "email" }],
+      d => { C().profile = C().profile || { role: "club", age: "u18", lvl: "regional", yrs: 0 }; C().profile.name = d.name; save(); go("#coach-diagnostic"); });
+  }
   function coachHome() {
-    if (!C().profile) return coachOnboarding();
+    if (!C().profile || !leadOf("coach").s1) return coachStart();
     if (!Object.keys(C().diag).length) return go("#coach-diagnostic");
     const ids = SIT_IDS(); const d = Object.values(C().diag);
     const rec = d.filter(x => x.rec).length, dec = d.filter(x => x.dec).length;
@@ -142,7 +216,7 @@
       <p class="muted">${done} / ${L.length} lessons completed · <a href="#coach-all">all lessons</a></p>`;
   }
   function diagnostic() {
-    if (!C().profile) return coachOnboarding();
+    if (!C().profile || !leadOf("coach").s1) return coachStart();
     const ids = SIT_IDS();
     app.innerHTML = `<div class="kicker">Coach pathway</div><h2>Situation test</h2>${cnav("diag")}
       <div class="card"><p style="font-size:18px">We don't test theory. You will watch <b>${ids.length} real game situations</b>. Each one freezes at the key moment.</p>
@@ -151,7 +225,15 @@
     $("#d-go").onclick = () => {
       let k = 0; let rec = false, dec = false;
       const run = () => {
-        if (k >= ids.length) { save(); return go("#coach"); }
+        if (k === 6 && !leadOf("coach").s2) return gate("coach", 2, 3, "Nice start. Quick one.", "So we compare you with coaches like you.",
+          [selF("role", "Your role", Object.entries(COACH_ROLES).map(([key, r]) => [key, r.name])), selF("lvl", "Level you coach", [["regional", "Regional"], ["local", "Local / grassroots"], ["national", "National"], ["pro", "Professional"]])],
+          d => { C().profile.role = d.role; C().profile.lvl = d.lvl; save(); run(); }, $("#dz"));
+        if (k >= ids.length) {
+          save();
+          if (!leadOf("coach").s3) return gate("coach", 3, 3, "Your results are ready", "Last step and they're yours.",
+            [{ id: "team", label: "Club or team", ph: "Your club" }, { id: "country", label: "Country", ph: "Morocco", ac: "country-name" }, { id: "phone", label: "WhatsApp number", type: "tel", opt: true, ph: "+212 ...", ac: "tel" }], () => go("#coach"));
+          return go("#coach");
+        }
         const id = ids[k]; rec = false; dec = false;
         $("#dz").innerHTML = `<div class="sp"></div><span class="pill or">Situation ${k + 1} / ${ids.length}</span><div id="dsim"></div>`;
         Sim($("#dsim"), PLAYS[id], { quiz: true, recognize: recogOf(id), onRecognize: ok => rec = ok, onAnswer: ok => dec = ok,
@@ -162,7 +244,7 @@
     };
   }
   function loop() {
-    if (!C().profile) return coachOnboarding();
+    if (!C().profile || !leadOf("coach").s1) return coachStart();
     const ids = loopPick(); if (!ids.length) return go("#coach");
     let k = 0; const res = [];
     app.innerHTML = `<a href="#coach" class="muted">← My training loop</a><div class="kicker" style="margin-top:10px">Training loop</div><h2>3 situations. Recognise, decide.</h2><div id="lz"></div>`;
@@ -212,7 +294,7 @@
     };
   }
   function coachAssess() {
-    if (!C().profile) return coachOnboarding();
+    if (!C().profile || !leadOf("coach").s1) return coachStart();
     app.innerHTML = `<div class="kicker">Coach pathway</div><h2>Self-assessment</h2>${cnav("assess")}
       <p class="muted">For each competency, pick the highest level you can honestly do today. Tap a level to read its description.</p>
       ${COACH_DOMAINS.map(d => `<div class="card" style="margin-bottom:14px"><h3>${d.name}</h3>${d.comps.map(c => `
@@ -282,18 +364,6 @@
       ${only ? `<a class="btn ghost sm" href="#coach-lab">All simulations ▶</a>` : ""}`;
     app.querySelectorAll("[data-sim]").forEach(d => Sim(d, PLAYS[d.dataset.sim]));
   }
-  function frameworkCoach() {
-    app.innerHTML = `<div class="kicker">Framework</div><h2>Coach competency framework</h2>
-      <p class="muted">${COACH_DOMAINS.length} domains · ${COACH_DOMAINS.reduce((n, d) => n + d.comps.length, 0)} competencies · 4 levels · ${CONCEPTS.length} concepts.</p>
-      <div class="grid g2">${COACH_LEVELS.map((l, i) => `<div class="card"><div class="kicker">Level ${i + 1}</div><h3>${l.name}</h3><p class="muted">${l.ref}<br>${l.who}</p></div>`).join("")}</div><div class="sp"></div>
-      ${COACH_DOMAINS.map(d => `<div class="card" style="margin-bottom:12px"><h3>${d.name}</h3><div class="scroll"><table class="fw"><thead><tr><th>Competency</th>${COACH_LEVELS.map((l, i) => `<th>L${i + 1}</th>`).join("")}</tr></thead>
-        <tbody>${d.comps.map(c => `<tr><td><b>${c.name}</b></td>${c.lv.map(t => `<td>${t}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div>`).join("")}
-      <a class="btn" href="#coach-concepts">See the concept catalogue ▶</a> <a class="btn ghost" href="#coach">Start my pathway ▶</a>`;
-  }
-
-  // =====================================================================
-  // PLAYER
-  // =====================================================================
   function lvFrom(thr, v, lower) {
     if (v === "" || v == null || isNaN(v)) return null;
     let l = 0; thr.forEach((t, i) => { if (lower ? v <= t : v >= t) l = i + 1; }); return l;
@@ -360,7 +430,9 @@
     return `<div class="steps">${items.map(([k, l, h]) => `<a class="${k === cur ? "on" : ""}" href="${h}">${l}</a>`).join("")}</div>`;
   }
   function playerHome() {
-    if (!P().profile) return onboarding();
+    if (!leadOf("player").s1 || !P().profile) return gate("player", 1, 3, "Your free player test", "Find out your level, skill by skill. It starts with your name.",
+      [{ id: "name", label: "First name", ph: "Your first name", ac: "given-name" }, { id: "email", label: "Email", type: "email", ph: "you@email.com", ac: "email" }],
+      d => { P().profile = P().profile || { age: "15-18", pos: "Guard", phase: "off", club: 6, days: [0, 2, 4], basket: true, partner: false, pc: true, goal: "start" }; P().profile.name = d.name; save(); go("#player-assess"); });
     if (Object.keys(levels()).length < 5) return go("#player-assess");
     go("#player-train");
   }
@@ -387,7 +459,7 @@
     };
   }
   function assess(mode) {
-    if (!P().profile) return onboarding();
+    if (!P().profile) return playerHome();
     const pr = P().profile; const full = mode === "full";
     const ok = t => !t.app && (full || t.express) && (pr.basket || !t.basket) && (pr.partner || !t.partner) && (pr.pc || t.session !== "P&C");
     const groups = full ? [[1, "Court day 1 · dribble, finishing, passing, footwork (≈ 50 min)"], [2, "Court day 2 · shooting, defense, rebounding (≈ 50 min, 24-48 h later)"], ["P&C", "Performance & Conditioning (≈ 40 min, another day)"]] : [["x", "Express test · on the court (≈ 30 min)"]];
@@ -482,7 +554,10 @@
     };
   }
   function profileView() {
-    if (!P().profile) return onboarding();
+    if (!P().profile) return playerHome();
+    if (!leadOf("player").s2) return gate("player", 2, 3, "Almost there", "Two quick questions so we compare you with the right players.",
+      [selF("age", "Age group", [["15-18", "15-18"], ["12-14", "12-14"], ["18+", "18+"], ["9-11", "9-11"]]), selF("pos", "Position", [["Guard", "Guard"], ["Wing", "Wing"], ["Big", "Big"]]), { id: "country", label: "Country", ph: "Morocco", ac: "country-name" }],
+      d => { P().profile.age = d.age; P().profile.pos = d.pos; save(); profileView(); });
     const lv = levels(); const pr = priorities(); const ov = overall();
     app.innerHTML = `<div class="kicker">Player pathway</div><h2>${esc(P().profile.name)}'s results</h2>${pnav("profile")}
       ${ov != null ? `<div class="card"><div class="muted">Overall level (median of your skills)</div><div class="stat">${lvName(ov)}</div><p><b>${LEVEL_INFO[ov].focus}</b> ${LEVEL_INFO[ov].detail} <span class="muted">· ${LEVEL_INFO[ov].stage}</span></p>
@@ -506,7 +581,12 @@
       ${/^IQ|^DE4/.test(s) ? `<a class="btn ghost sm" href="#player-iq">Open the simulator ▶</a>` : ""}${extra}</div></div></div>`;
   }
   function planView() {
-    if (!P().profile) return onboarding();
+    if (!P().profile) return playerHome();
+    if (!leadOf("player").s3) return gate("player", 3, 3, "Build my program", "Last step: your week, so the plan fits your life.",
+      [{ id: "club", label: "Hours per week with your club", type: "number", ph: "6" }, selF("days", "Days you can train on your own", [["0,2,4", "Mon · Wed · Fri"], ["1,3,5", "Tue · Thu · Sat"], ["0,2,4,6", "Mon · Wed · Fri · Sun"], ["5,6", "Weekend only"], ["0,1,2,3,4,5,6", "Any day"]]),
+       selF("basket", "Access to a hoop?", [["1", "Yes"], ["0", "No, a ball and a wall"]]), selF("goal", "Main goal", [["start", "Become a starter"], ["team", "Make my team"], ["higher", "Play at a higher level"], ["pro", "Turn professional"], ["fun", "Get better for fun"]]),
+       { id: "phone", label: "WhatsApp number", type: "tel", opt: true, ph: "+212 ...", ac: "tel" }],
+      d => { const p = P().profile; p.club = +d.club || 0; p.days = d.days.split(",").map(Number); p.basket = d.basket === "1"; p.goal = d.goal; save(); route(); });
     const pr = priorities(); if (!pr.length) return go("#player-profile");
     const sc = schedule(); const ss = sessions(); const keys = Object.keys(ss);
     const start = P().assessedAt || today();
@@ -527,7 +607,12 @@
       <a class="btn" href="#player-train">Start today's session ▶</a>`;
   }
   function train() {
-    if (!P().profile) return onboarding();
+    if (!P().profile) return playerHome();
+    if (!leadOf("player").s3) return gate("player", 3, 3, "Build my program", "Last step: your week, so the plan fits your life.",
+      [{ id: "club", label: "Hours per week with your club", type: "number", ph: "6" }, selF("days", "Days you can train on your own", [["0,2,4", "Mon · Wed · Fri"], ["1,3,5", "Tue · Thu · Sat"], ["0,2,4,6", "Mon · Wed · Fri · Sun"], ["5,6", "Weekend only"], ["0,1,2,3,4,5,6", "Any day"]]),
+       selF("basket", "Access to a hoop?", [["1", "Yes"], ["0", "No, a ball and a wall"]]), selF("goal", "Main goal", [["start", "Become a starter"], ["team", "Make my team"], ["higher", "Play at a higher level"], ["pro", "Turn professional"], ["fun", "Get better for fun"]]),
+       { id: "phone", label: "WhatsApp number", type: "tel", opt: true, ph: "+212 ...", ac: "tel" }],
+      d => { const p = P().profile; p.club = +d.club || 0; p.days = d.days.split(",").map(Number); p.basket = d.basket === "1"; p.goal = d.goal; save(); route(); });
     if (!priorities().length) return go("#player-assess");
     const ss = sessions(); const keys = Object.keys(ss);
     const nSess = new Set(P().logs.map(l => l.date)).size; const k = keys[nSess % keys.length];
@@ -568,7 +653,7 @@
     };
   }
   function progress() {
-    if (!P().profile) return onboarding();
+    if (!P().profile) return playerHome();
     const logs = P().logs; const days = [...new Set(logs.map(l => l.date))];
     const re = Object.keys(P().retest).filter(k => P().retest[k]);
     const since = P().assessedAt ? Math.floor((Date.now() - new Date(P().assessedAt + "T12:00:00")) / 864e5) : 0;
@@ -588,15 +673,6 @@
           <svg viewBox="0 0 120 30" style="grid-column:1/-1;width:100%;height:40px"><line x1="0" x2="120" y1="${30 - 0.8 * 28}" y2="${30 - 0.8 * 28}" stroke="#40cc73" stroke-dasharray="2 2" stroke-width=".6"/><polyline fill="none" stroke="#ff781c" stroke-width="1.6" points="${L.map((l, i) => `${L.length === 1 ? 60 : i * 120 / (L.length - 1)},${30 - l.pct / 100 * 28}`).join(" ")}"/></svg></div>`;
       }).join("") || '<p class="muted">No session logged yet.</p>'}</div>`;
   }
-  function frameworkPlayer() {
-    app.innerHTML = `<div class="kicker">Framework</div><h2>Player development framework</h2>
-      <p class="muted">${Object.keys(SKILLS).length} skills · 5 levels · ${TESTS.length} tests · one 4-tier drill progression per skill.</p>
-      <div class="grid g3">${LEVEL_INFO.map((l, i) => `<div class="card"><div class="kicker lv-${i}">${l.name}</div><h3>${l.focus}</h3><p class="muted">${l.detail}<br>${l.stage}</p></div>`).join("")}</div>
-      <div class="sp"></div>
-      ${DOMAINS.map(d => `<div class="card" style="margin-bottom:12px"><h3>${d}</h3><div class="scroll"><table class="fw"><thead><tr><th>Skill</th>${LEVELS.map(l => `<th>${l}</th>`).join("")}<th>Tests</th></tr></thead>
-        <tbody>${Object.entries(SKILLS).filter(([, s]) => s.domain === d).map(([k, s]) => `<tr><td><b>${s.name}</b><br><span class="muted">${k}</span></td>${s.lv.map(t => `<td>${t}</td>`).join("")}<td>${s.tests.join(", ")}</td></tr>`).join("")}</tbody></table></div></div>`).join("")}
-      <a class="btn" href="#player">Start my pathway ▶</a>`;
-  }
   function about() {
     app.innerHTML = `<div class="kicker">About</div><h2>IMPROVE Academy</h2>
       <p>Train yourself, by yourself, with a plan. A practical program, built from years of coaching experience and training. We don't teach theory: we train on real situations, measure, and loop until it's mastered.</p>
@@ -613,7 +689,7 @@
   function go(h) { if (location.hash !== h) location.hash = h; else route(); }
   function route() {
     const h = location.hash.replace(/^#/, "").split("-");
-    document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === h[0]));
+    document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === h[0] || ((h[0] === "program" || h[0] === "framework") && h[1] === a.dataset.nav)));
     window.scrollTo(0, 0);
     if (h[0] === "coach") {
       if (h[1] === "lesson") return lesson(h[2]);
@@ -625,7 +701,7 @@
       const v = { me: () => onboarding(true), profile: profileView, plan: planView, train, progress, iq: iqTest, gng: gngTest, rt: rtTest, mental: mentalTest }[h[1]];
       return v ? v() : playerHome();
     }
-    if (h[0] === "framework") return h[1] === "coach" ? frameworkCoach() : frameworkPlayer();
+    if (h[0] === "program" || h[0] === "framework") return h[1] === "coach" ? programCoach() : programPlayer();
     if (h[0] === "about") return about();
     home();
   }
