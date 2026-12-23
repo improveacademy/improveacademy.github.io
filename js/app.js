@@ -16,7 +16,7 @@
 
   // ---------- shared ----------
   function video(v, label) {
-    if (!v) return `<div class="video empty"><div class="play"></div><div>${label || "DEMO VIDEO"} · COMING SOON</div></div>`;
+    if (!v) return `<div class="video empty"><div class="play"></div><div>${label || "DEMO VIDEO"}</div></div>`;
     if (/^[\w-]{11}$/.test(v)) return `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${v}?rel=0" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
     return `<div class="video"><video src="${v}" controls playsinline preload="metadata"></video></div>`;
   }
@@ -24,40 +24,6 @@
   const ladder = (i, n = 5) => `<div class="ladder">${Array.from({ length: n }, (_, k) => `<i class="${k <= i ? "on" : ""}"></i>`).join("")}</div>`;
   const sel = (id, opts, val) => `<select id="${id}">${opts.map(([v, l]) => `<option value="${v}"${v === val ? " selected" : ""}>${l}</option>`).join("")}</select>`;
 
-  // ---------- home (marketing) ----------
-  function home() {
-    const nSit = Object.keys(PLAYS).filter(id => PLAYS[id].steps.some(s => s.decide)).length;
-    app.innerHTML = `
-    <section class="mhero">
-      <div class="kicker">Basketball training, reinvented</div>
-      <h1>Stop guessing.<br><span class="or">Start improving.</span></h1>
-      <p class="lead">The online academy that tests you on real basketball, builds your plan, and trains you in loops until it sticks. For players. For coaches.</p>
-      <div class="ctas"><a class="btn big" href="#player">Free player test ▶</a><a class="btn big ghost" href="#coach">Free coach test ▶</a></div>
-      <p class="muted small">100 % free test · starts in 20 seconds · no credit card</p>
-    </section>
-    <section class="mband">
-      <div class="vs"><div><div class="kicker muted">The old way</div><h3>Random drills. Theory. Hope.</h3><p class="muted">Hours of practice without a plan. Clinics full of slides. No idea if you're getting better.</p></div>
-      <div class="arrow">→</div>
-      <div><div class="kicker">The IMPROVE way</div><h3>Test. Train. Loop. Level up.</h3><p>Every skill measured. Every session planned for you. Every rep counts toward the next level.</p></div></div>
-    </section>
-    <section><div class="kicker">Why IMPROVE is different</div><h2>Built on the court, not on paper.</h2>
-      <div class="grid g2 feat">
-        <div class="card"><div class="ico">🏀</div><h3>Practical, not theoretical</h3><p class="muted">No lectures. You face real game situations and real drills, from day one.</p></div>
-        <div class="card"><div class="ico">⏸</div><h3>Plays that freeze</h3><p class="muted">The play stops at the key moment. What is it? What do you call? Decide like in a game.</p></div>
-        <div class="card"><div class="ico">🎯</div><h3>A plan made for you</h3><p class="muted">Your age, your position, your schedule, your gaps. Nobody gets the same program.</p></div>
-        <div class="card"><div class="ico">📈</div><h3>Proof, not promises</h3><p class="muted">Hit 80 % twice and you move up. Retest every 4 weeks. You see your progress in numbers.</p></div>
-      </div></section>
-    <section><div class="kicker">How it works</div><h2>Three steps. That's it.</h2>
-      <div class="steps3"><div><b>1</b><h3>Take the free test</h3><p class="muted">On the court and in the app. ${TESTS.length} tests for players, ${nSit} live situations for coaches.</p></div>
-      <div><b>2</b><h3>Get your profile</h3><p class="muted">Your level, skill by skill. Your 3 priorities. What to fix first.</p></div>
-      <div><b>3</b><h3>Train in loops</h3><p class="muted">Short sessions, built for you. Miss it? It comes back. Nail it? You level up.</p></div></div></section>
-    <section class="grid g2">
-      <a class="card link prog" href="#program-player"><div class="kicker">For players</div><h2>The Player Program</h2><p>From your first crossover to pro-level decisions. 5 levels. ${Object.keys(SKILLS).length} skills. A new plan every 12 weeks.</p><span class="btn">See the program ▶</span></a>
-      <a class="card link prog" href="#program-coach"><div class="kicker">For coaches</div><h2>The Coach Program</h2><p>See it, name it, call it. ${nSit} game situations, training loops, and the lessons behind every call.</p><span class="btn">See the program ▶</span></a>
-    </section>
-    <section class="founder card"><div class="kicker">Created by</div><h3>Coach Wadii Baba</h3><p class="muted">Former national-team assistant coach. Pioneer of video and stats analysis in Moroccan basketball. IMPROVE is the method he uses with players and coaches, now in your pocket.</p></section>
-    <section class="mfinal"><h2>Your next level starts with one test.</h2><div class="ctas"><a class="btn big" href="#player">I'm a player ▶</a><a class="btn big ghost" href="#coach">I'm a coach ▶</a></div></section>`;
-  }
   function programPlayer() {
     app.innerHTML = `<section class="mhero"><div class="kicker">The Player Program</div><h1>Train like a pro.<br><span class="or">By yourself. With a plan.</span></h1>
       <p class="lead">Test every skill. Get the exact drills you need. Level up in loops: Rookie to Elite.</p>
@@ -138,9 +104,13 @@
     const role = COACH_ROLES[C().profile?.role || "club"]; const target = role.target[c.domain.id] || 2;
     return Math.max(0, target - (C().rate[compId] || 0));
   }
+  function mentorFit(x) {
+    const m = mentorOf(); if (!m || !m.pillars.includes(x.pillar)) return 0;
+    if (m.only && !m.only.test(x.title)) return 0; if (m.not && m.not.test(x.title)) return 0; return 2;
+  }
   function pathway() {
     return allLessons().filter(x => !C().done[x.id] && levelOpen(x.lk))
-      .map(x => ({ x, score: (LESSON_COMP[x.id] || []).reduce((a, c) => a + gapOf(c), 0) - x.lk * 0.5 }))
+      .map(x => ({ x, score: (LESSON_COMP[x.id] || []).reduce((a, c) => a + gapOf(c), 0) - x.lk * 0.5 + mentorFit(x) }))
       .sort((a, b) => b.score - a.score).map(o => o.x);
   }
   // ---- situation training (the core of the coach pathway) ----
@@ -396,7 +366,7 @@
     const lv = levels(), ov = overall() ?? 0, pk = posKey(), phase = PHASES[pr.phase || "off"];
     const excluded = s => ["PH6", "ME1", "ME2", "ME3", "CO1", "CO2", "CO3"].includes(s) || (SKILLS[s].basket && !pr.basket) || (SKILLS[s].track === "P&C" && !pr.pc);
     const cand = Object.keys(lv).filter(s => !excluded(s))
-      .map(s => ({ s, score: (Math.min(4, ov + 1) - lv[s]) + SKILLS[s].w[pk] * 0.6 + (SKILLS[s].pillar === "Technical" ? 0.2 : 0) }))
+      .map(s => ({ s, score: (Math.min(4, ov + 1) - lv[s]) + SKILLS[s].w[pk] * 0.6 + (SKILLS[s].pillar === "Technical" ? 0.2 : 0) + ((guideOf()?.domains || []).includes(SKILLS[s].domain) ? 2 : 0) }))
       .sort((a, b) => b.score - a.score);
     const pick = [], dom = {};
     for (const { s } of cand) { const g = SKILLS[s].domain; if (dom[g]) continue; dom[g] = 1; pick.push(s); if (pick.length === phase.focuses) break; }
@@ -685,12 +655,168 @@
     $("#rst").onclick = () => { if (!armed) { armed = true; $("#rst").textContent = "Tap again to delete everything"; return; } S = {}; save(); location.hash = "#home"; location.reload(); };
   }
 
+  // ---------- the arena ----------
+  const guideOf = () => ARENA.coaches.find(c => c.id === P().guide);
+  const mentorOf = () => ARENA.mentors.find(c => c.id === C().mentor);
+  const jersey = (no, cls = "") => `<span class="jersey ${cls}"><b>${no}</b></span>`;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  function crowd(x, y, w, h, n, r = 2.2) {
+    seed = 7 + n; let s = "";
+    for (let i = 0; i < n; i++) { const cx = x + rnd() * w, cy = y + rnd() * h; const c = rnd() < 0.12 ? "#ff781c" : rnd() < 0.5 ? "#3a4152" : "#2a303d"; s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${c}"/>`; }
+    return s;
+  }
+  // The arena seen from the players' tunnel
+  function arenaHero() {
+    const lights = Array.from({ length: 9 }, (_, i) => `<g transform="translate(${110 + i * 97},46)"><rect x="-26" y="-7" width="52" height="14" rx="3" fill="#1b1f29"/>${[-17, -6, 5, 16].map(dx => `<circle cx="${dx}" cy="0" r="4" fill="#fff6e0"/>`).join("")}</g>`).join("");
+    return `<svg class="arena-hero" viewBox="0 0 1000 560" role="img" aria-label="Inside the IMPROVE arena, seen from the players' tunnel">
+      <defs><radialGradient id="glow" cx="50%" cy="10%" r="70%"><stop offset="0" stop-color="#3b3020"/><stop offset=".45" stop-color="#171a22"/><stop offset="1" stop-color="#0b0d12"/></radialGradient>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a86b37"/><stop offset="1" stop-color="#d89a5c"/></linearGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6" stop-opacity=".22"/><stop offset="1" stop-color="#fff3d6" stop-opacity="0"/></linearGradient></defs>
+      <rect width="1000" height="560" fill="url(#glow)"/>
+      ${lights}
+      <polygon points="180,60 330,60 420,330 90,330" fill="url(#beam)"/><polygon points="670,60 820,60 910,330 580,330" fill="url(#beam)"/>
+      <g><rect x="410" y="70" width="180" height="92" rx="8" fill="#111319" stroke="#343a48" stroke-width="2"/><text x="500" y="106" text-anchor="middle" class="sb1">IMPROVE</text><text x="500" y="130" text-anchor="middle" class="sb2">ACADEMY</text><text x="455" y="152" text-anchor="middle" class="sb3">HOME 00</text><text x="545" y="152" text-anchor="middle" class="sb3">Q1 12:00</text><line x1="500" y1="40" x2="500" y2="70" stroke="#343a48" stroke-width="3"/></g>
+      <polygon points="0,190 1000,190 1000,330 0,330" fill="#161a23"/>
+      ${crowd(0, 196, 1000, 128, 900, 2.6)}
+      <polygon points="140,330 860,330 1000,560 0,560" fill="url(#wood)"/>
+      <g fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3"><polygon points="140,330 860,330 1000,560 0,560"/><line x1="500" y1="330" x2="500" y2="560" stroke-opacity=".0"/>
+        <polygon points="420,330 580,330 610,430 390,430"/><path d="M372,330 C380,480 620,480 628,330"/><ellipse cx="500" cy="430" rx="110" ry="22"/><line x1="70" y1="445" x2="930" y2="445" stroke-opacity=".0"/></g>
+      <g><rect x="488" y="300" width="24" height="18" fill="none" stroke="#fff" stroke-width="3"/><line x1="500" y1="318" x2="500" y2="334" stroke="#ff781c" stroke-width="3"/><ellipse cx="500" cy="334" rx="12" ry="3" fill="none" stroke="#ff781c" stroke-width="3"/><line x1="500" y1="260" x2="500" y2="300" stroke="#9ea3ad" stroke-width="4"/></g>
+      <text x="500" y="520" text-anchor="middle" class="ctext">IMPROVE</text>
+      <path d="M0,0 H1000 V560 H930 V170 Q930,80 840,80 H160 Q70,80 70,170 V560 H0 Z" fill="#07080b" opacity=".92"/>
+      <path d="M70,560 V170 Q70,80 160,80 H840 Q930,80 930,170 V560" fill="none" stroke="#ff781c" stroke-opacity=".5" stroke-width="3"/>
+    </svg>`;
+  }
+  // Floor plan of the arena for one side
+  const SLOT = { t1: [60, 40, 270, 112], t2: [365, 40, 270, 112], t3: [670, 40, 270, 112], b1: [60, 488, 270, 112], b2: [365, 488, 270, 112], b3: [670, 488, 270, 112], l: [30, 196, 160, 248], r: [810, 196, 160, 248] };
+  function wrapTxt(t, n) { const w = t.split(" "), out = [""]; for (const x of w) { if ((out[out.length - 1] + " " + x).trim().length > n) out.push(x); else out[out.length - 1] = (out[out.length - 1] + " " + x).trim(); } return out; }
+  function arenaPlan(kind) {
+    const A = ARENA[kind]; const st = roomStatus(kind);
+    const box = r => {
+      if (r.slot === "c") return "";
+      const [x, y, w, h] = SLOT[r.slot]; const narrow = w < 200; const tun = r.id === "switch" || r.id === "exit";
+      const lines = wrapTxt(r.fn, narrow ? 17 : 36);
+      return `<a href="${r.href}" class="room${tun ? " tun" : ""}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>
+        <text x="${x + 16}" y="${y + (narrow ? 40 : 38)}" class="rn">${narrow ? wrapTxt(r.name.toUpperCase(), 9).map((l, i) => `<tspan x="${x + 16}" dy="${i ? 26 : 0}">${l}</tspan>`).join("") : r.name.toUpperCase()}</text>
+        <text x="${x + 16}" y="${y + (narrow ? 104 : 64)}" class="rf">${lines.map((l, i) => `<tspan x="${x + 16}" dy="${i ? 18 : 0}">${esc(l)}</tspan>`).join("")}</text>
+        ${st[r.id] ? `<text x="${x + 16}" y="${y + h - 14}" class="rs">${esc(st[r.id])}</text>` : ""}
+        <path d="M${x + w / 2 - 22} ${y < 300 ? y + h : y} h44" class="door"/></a>`;
+    };
+    const c = A.rooms.find(r => r.slot === "c");
+    return `<svg class="arena-plan" viewBox="0 0 1000 640" role="img" aria-label="Map of the arena">
+      <rect x="10" y="10" width="980" height="620" rx="56" class="shell"/>
+      <rect x="215" y="168" width="570" height="304" rx="150" class="bowl"/>
+      ${crowd(225, 176, 550, 40, 260)}${crowd(225, 424, 550, 40, 260)}${crowd(232, 216, 70, 208, 120)}${crowd(698, 216, 70, 208, 120)}
+      <a href="${c.href}" class="room court"><rect x="320" y="222" width="360" height="196" rx="6" class="wood"/>
+        <g class="lines"><rect x="320" y="222" width="360" height="196" rx="6"/><line x1="500" y1="222" x2="500" y2="418"/><circle cx="500" cy="320" r="26"/><rect x="320" y="290" width="62" height="60"/><rect x="618" y="290" width="62" height="60"/><path d="M320,244 C430,250 430,390 320,396"/><path d="M680,244 C570,250 570,390 680,396"/></g>
+        <text x="500" y="262" text-anchor="middle" class="cn">${c.name.toUpperCase()}</text><text x="500" y="392" text-anchor="middle" class="cf">${esc(c.fn)}${st.practice ? " · " + esc(st.practice) : ""}</text></a>
+      ${A.rooms.map(box).join("")}
+    </svg>`;
+  }
+  function roomStatus(kind) {
+    const st = {};
+    try {
+      if (kind === "player" && P().profile) {
+        const lv = levels(), n = Object.keys(lv).length, ov = overall();
+        st.combine = n ? `${n} / ${Object.keys(SKILLS).length} skills tested` : "Start here";
+        if (ov != null) st.locker = `Overall level: ${LEVELS[ov]}`;
+        if (P().logs.length) st.performance = `${P().logs.length} sessions logged`;
+      } else if (kind === "player") st.combine = "Start here";
+      if (kind === "coach") {
+        const d = Object.keys(C().diag).length; st.combine = d ? `${d} situations tested` : "Start here";
+        const ids = SIT_IDS(), m = ids.filter(id => sit(id).mastered).length; if (d) st.practice = `${m} / ${ids.length} mastered`;
+        const L = allLessons(), done = L.filter(x => C().done[x.id]).length; if (done) st.video = `${done} / ${L.length} lessons done`;
+      }
+    } catch (e) { }
+    return st;
+  }
+  function roomOf() {
+    const h = location.hash.replace(/^#/, "").split("-"); const k2 = h.slice(0, 2).join("-"), k1 = h[0];
+    for (const kind of ["player", "coach"]) for (const r of ARENA[kind].rooms) if (r.match.includes(k2) || (h.length === 1 && r.match.includes(k1))) return { kind, r };
+    return null;
+  }
+  function roomBar() {
+    const bar = $("#roombar"); if (!bar) return; const o = roomOf();
+    if (!o) { bar.innerHTML = ""; bar.className = ""; return; }
+    const g = o.kind === "player" ? guideOf() : mentorOf();
+    bar.className = "roombar";
+    bar.innerHTML = `<div class="rb-in"><a href="#arena-${o.kind}" class="rb-map">← Arena map</a><div class="rb-room"><b>${o.r.name.toUpperCase()}</b><span>${esc(o.r.fn)}</span></div>${g ? `<a href="#arena-${o.kind}-choose" class="rb-guide" title="Change">${jersey(g.no, "sm")}<span>${esc(g.name)}</span></a>` : ""}</div>`;
+  }
+  // Entrance: you walk in through the tunnel
+  function home() {
+    const rooms = ["Locker Room", "Combine Room", "Practice Court", "Performance Room", "Briefing Room", "Video Room", "Film Room", "Library"];
+    app.innerHTML = `
+    <section class="entrance">
+      ${arenaHero()}
+      <div class="ent-txt"><div class="kicker">Welcome to the arena</div><h1>Walk in.<br><span class="or">Get better.</span></h1>
+      <p class="lead">IMPROVE Academy is built like a pro arena. Choose your side, choose your coach, then move from room to room: get tested, get your plan, train, watch, learn.</p></div>
+    </section>
+    <section class="grid g2 tunnels">
+      <a class="card link tunnel" href="#arena-player"><div class="kicker">Players' tunnel</div><h2>I'm a player</h2><p class="muted">Choose your coach. Get tested in the Combine Room. Train on the Practice Court with a plan built for you.</p><span class="btn">Enter the arena ▶</span></a>
+      <a class="card link tunnel" href="#arena-coach"><div class="kicker">Coaches' tunnel</div><h2>I'm a coach</h2><p class="muted">Choose your mentor. Face real game situations in the Combine Room. Study them in the Film Room until the right call is automatic.</p><span class="btn">Enter the arena ▶</span></a>
+    </section>
+    <section><div class="kicker">Inside the arena</div><h2>Eight rooms. One goal: your next level.</h2>
+      <div class="roomstrip">${rooms.map(r => `<span>${r}</span>`).join("")}</div>
+      <p class="muted">Free to enter. Your tests are free. Your progress stays with you.</p></section>
+    <section class="founder card"><div class="kicker">Head of the academy</div><h3>Coach Wadii Baba</h3><p class="muted">Former national-team assistant coach. Pioneer of video and stats analysis in Moroccan basketball. IMPROVE is the method he uses with players and coaches, now in your pocket.</p>
+      <p class="small"><a href="#program-player">The player program</a> · <a href="#program-coach">The coach program</a></p></section>`;
+  }
+  function chooseGuide(kind) {
+    const list = kind === "player" ? ARENA.coaches : ARENA.mentors;
+    const cur = kind === "player" ? P().guide : C().mentor;
+    app.innerHTML = `<div class="kicker">${ARENA[kind].side}</div><h2>${kind === "player" ? "Choose your coach" : "Choose your mentor"}</h2>
+      <p class="muted">${kind === "player" ? "What do you want to work on first? Your coach guides you through the arena and puts that skill at the top of your plan." : "What do you want to master first? Your mentor guides you through the arena and puts those lessons at the top of your path."}</p>
+      <div class="grid g3 guides">${list.map(g => `<button class="card link guide${g.id === cur ? " on" : ""}" data-g="${g.id}">${jersey(g.no)}<div><div class="kicker">${esc(g.spec)}</div><h3>${esc(g.name)}</h3><p class="muted">${esc(g.line)}</p></div></button>`).join("")}
+      <button class="card link guide" data-g="auto">${jersey("?", "auto")}<div><div class="kicker">No preference</div><h3>Let the arena decide</h3><p class="muted">${kind === "player" ? "Your tests decide your priorities." : "Your situation test decides your path."}</p></div></button></div>`;
+    app.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { if (kind === "player") P().guide = b.dataset.g; else C().mentor = b.dataset.g; save(); go("#arena-" + kind); });
+  }
+  function arenaMap(kind, sub) {
+    if (sub === "choose") return chooseGuide(kind);
+    if ((kind === "player" ? P().guide : C().mentor) == null) return chooseGuide(kind);
+    const g = kind === "player" ? guideOf() : mentorOf();
+    const name = kind === "player" ? P().profile?.name : C().profile?.name;
+    const A = ARENA[kind]; const st = roomStatus(kind);
+    const order = ["combine", "locker", "briefing", "practice", "performance", "video", "film", "library"];
+    const list = order.map(id => A.rooms.find(r => r.id === id)).filter(Boolean);
+    app.innerHTML = `<div class="arena-head"><div><div class="kicker">${A.side}</div><h2>${name ? esc(name) + ", welcome to the arena" : "Welcome to the arena"}</h2></div>
+      ${g ? `<a class="guidecard" href="#arena-${kind}-choose">${jersey(g.no)}<div><small class="muted">Your ${kind === "player" ? "coach" : "mentor"}</small><b>${esc(g.name)}</b><span class="muted">${esc(g.spec)} · change</span></div></a>` : `<a class="guidecard" href="#arena-${kind}-choose">${jersey("?", "auto")}<div><small class="muted">No ${kind === "player" ? "coach" : "mentor"} yet</small><b>Choose one</b></div></a>`}</div>
+      ${arenaPlan(kind)}
+      <div class="grid g2 roomlist">${list.map(r => `<a class="card link roomcard" href="${r.href}"><div><b>${r.name}</b><span class="muted">${esc(r.fn)}</span></div>${st[r.id] ? `<span class="pill${st[r.id] === "Start here" ? " or" : ""}">${esc(st[r.id])}</span>` : "<span class=\"go\">▶</span>"}</a>`).join("")}</div>
+      <p class="muted small"><a href="${kind === "player" ? "#arena-coach" : "#arena-player"}">${kind === "player" ? "Coaches' tunnel →" : "Players' tunnel →"}</a></p>`;
+  }
+  // Player Video Room: every drill demonstrated
+  function playerVideo() {
+    const by = {}; for (const s in DRILLS) { const d = SKILLS[s]?.domain || "Other"; (by[d] = by[d] || []).push(s); }
+    const gd = guideOf()?.domains || [];
+    const doms = [...DOMAINS.filter(d => gd.includes(d)), ...DOMAINS.filter(d => !gd.includes(d))].filter(d => by[d]);
+    app.innerHTML = `<h2>Every drill, demonstrated</h2><p class="muted">Watch the demo, then train it on the Practice Court. Each drill climbs 4 tiers: ${TIERS.join(" → ")}.</p>
+      ${doms.map(d => `<h3 style="margin-top:22px">${d}</h3><div class="grid g3">${by[d].map(s => `<div class="card vcard">${video(DRILLS[s].video, "DRILL DEMO")}<b>${esc(DRILLS[s].name)}</b><span class="muted">${esc(DRILLS[s].goal)}</span><span class="cue">"${esc(DRILLS[s].cue)}"</span></div>`).join("")}</div>`).join("")}`;
+  }
+  // Player Film Room: read the game
+  function playerFilm() {
+    app.innerHTML = `<h2>Read the game</h2><p class="muted">Great players see it before it happens. Train your eyes and your decisions.</p>
+      <div class="grid g3">
+        <a class="card link" href="#player-iq"><div class="kicker">Basketball IQ</div><h3>Freeze and decide</h3><p class="muted">The play runs, then freezes. 8 seconds to make the right call.</p></a>
+        <a class="card link" href="#player-gng"><div class="kicker">Reaction</div><h3>Go / No-Go</h3><p class="muted">React to the right signal, ignore the wrong one.</p></a>
+        <a class="card link" href="#player-rt"><div class="kicker">Speed</div><h3>Reaction time</h3><p class="muted">How fast do you see and react?</p></a>
+      </div>`;
+  }
+  // Player Library: every skill, every level
+  function playerLibrary() {
+    app.innerHTML = `<h2>Every skill, every level</h2><p class="muted">${Object.keys(SKILLS).length} skills, 5 levels each: ${LEVELS.join(" → ")}. You move up by proving it: 80 % twice.</p>
+      ${DOMAINS.map(d => { const ss = Object.keys(SKILLS).filter(s => SKILLS[s].domain === d); return ss.length ? `<h3 style="margin-top:20px">${d}</h3>${ss.map(s => `<details class="card lib"><summary><b>${esc(SKILLS[s].name)}</b></summary><ol class="lvls">${SKILLS[s].lv.map((t, i) => `<li><span class="lv-${i}">${LEVELS[i]}</span> ${esc(t)}</li>`).join("")}</ol></details>`).join("")}` : ""; }).join("")}`;
+  }
+
   // ---------- router ----------
   function go(h) { if (location.hash !== h) location.hash = h; else route(); }
   function route() {
     const h = location.hash.replace(/^#/, "").split("-");
-    document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === h[0] || ((h[0] === "program" || h[0] === "framework") && h[1] === a.dataset.nav)));
+    document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === h[0] || ((h[0] === "program" || h[0] === "framework" || h[0] === "arena") && (h[1] || "player") === a.dataset.nav)));
     window.scrollTo(0, 0);
+    view(h); roomBar();
+  }
+  function view(h) {
+    if (h[0] === "arena") return arenaMap(h[1] === "coach" ? "coach" : "player", h[2]);
     if (h[0] === "coach") {
       if (h[1] === "lesson") return lesson(h[2]);
       if (h[1] === "lab") return lab(h.slice(2).join("_") || null);
@@ -698,7 +824,7 @@
     }
     if (h[0] === "player") {
       if (h[1] === "assess") return assess(h[2]);
-      const v = { me: () => onboarding(true), profile: profileView, plan: planView, train, progress, iq: iqTest, gng: gngTest, rt: rtTest, mental: mentalTest }[h[1]];
+      const v = { video: playerVideo, film: playerFilm, library: playerLibrary, me: () => onboarding(true), profile: profileView, plan: planView, train, progress, iq: iqTest, gng: gngTest, rt: rtTest, mental: mentalTest }[h[1]];
       return v ? v() : playerHome();
     }
     if (h[0] === "program" || h[0] === "framework") return h[1] === "coach" ? programCoach() : programPlayer();
