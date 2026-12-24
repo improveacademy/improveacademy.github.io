@@ -331,7 +331,8 @@
     app.innerHTML = `<a href="#coach" class="muted">← Coach pathway</a><div class="kicker" style="margin-top:10px">Simulator lab</div><h2>Every action, step by step</h2>
       ${C().profile ? cnav("lab") : ""}<p class="muted">Press play. When the play freezes, make the call.</p>
       ${Object.entries(cats).map(([c, ids]) => `<h3 style="margin-top:24px">${c}</h3><div class="grid g2">${ids.map(id => `<div data-sim="${id}"></div>`).join("")}</div>`).join("")}
-      ${only ? `<a class="btn ghost sm" href="#coach-lab">All simulations ▶</a>` : ""}`;
+      ${only ? `<a class="btn ghost sm" href="#coach-lab">All simulations ▶</a>` : ""}
+      <div class="card" style="margin-top:14px"><div class="kicker">Your own plays</div><h3>Draw yours, then test them with your roster</h3><p class="muted">Create a play or a drill in the designer, then run it against three defenses with your own players.</p><a class="btn sm" href="#coach-board">Play designer ▶</a> <a class="btn ghost sm" href="#coach-roster">Roster simulator ▶</a></div>${window.LAB ? LAB.filmTools("coach") : ""}`;
     app.querySelectorAll("[data-sim]").forEach(d => Sim(d, PLAYS[d.dataset.sim]));
   }
   function lvFrom(thr, v, lower) {
@@ -782,6 +783,7 @@
       ${g ? `<a class="guidecard" href="#arena-${kind}-choose">${jersey(g.no)}<div><small class="muted">Your ${kind === "player" ? "coach" : "mentor"}</small><b>${esc(g.name)}</b><span class="muted">${esc(g.spec)} · change</span></div></a>` : `<a class="guidecard" href="#arena-${kind}-choose">${jersey("?", "auto")}<div><small class="muted">No ${kind === "player" ? "coach" : "mentor"} yet</small><b>Choose one</b></div></a>`}</div>
       ${arenaPlan(kind)}
       <div class="grid g2 roomlist">${list.map(r => `<a class="card link roomcard" href="${r.href}"><div><b>${r.name}</b><span class="muted">${esc(r.fn)}</span></div>${st[r.id] ? `<span class="pill${st[r.id] === "Start here" ? " or" : ""}">${esc(st[r.id])}</span>` : "<span class=\"go\">▶</span>"}</a>`).join("")}</div>
+      ${window.LAB ? `<div class="kicker" style="margin-top:22px">New in the arena</div><div class="grid g3 newtools">${LAB.tools[kind].map(([href, room, n, line]) => `<a class="card link" href="${href}"><small class="muted">${room}</small><h3>${n}</h3><p class="muted small">${line}</p></a>`).join("")}</div>` : ""}
       <p class="muted small"><a href="${kind === "player" ? "#arena-coach" : "#arena-player"}">${kind === "player" ? "Coaches' tunnel →" : "Players' tunnel →"}</a></p>`;
   }
   // Player Video Room: every drill demonstrated
@@ -799,7 +801,7 @@
         <a class="card link" href="#player-iq"><div class="kicker">Basketball IQ</div><h3>Freeze and decide</h3><p class="muted">The play runs, then freezes. 8 seconds to make the right call.</p></a>
         <a class="card link" href="#player-gng"><div class="kicker">Reaction</div><h3>Go / No-Go</h3><p class="muted">React to the right signal, ignore the wrong one.</p></a>
         <a class="card link" href="#player-rt"><div class="kicker">Speed</div><h3>Reaction time</h3><p class="muted">How fast do you see and react?</p></a>
-      </div>`;
+      </div>${window.LAB ? LAB.filmTools("player") : ""}`;
   }
   // Player Library: every skill, every level
   function playerLibrary() {
@@ -816,6 +818,7 @@
     view(h); roomBar();
   }
   function view(h) {
+    if (window.LAB && LAB.route(h)) return;
     if (h[0] === "arena") return arenaMap(h[1] === "coach" ? "coach" : "player", h[2]);
     if (h[0] === "coach") {
       if (h[1] === "lesson") return lesson(h[2]);
@@ -831,6 +834,7 @@
     if (h[0] === "about") return about();
     home();
   }
+  window.IA = { app, esc, P, C, save, go, route, S: () => S, allLessons };
   window.addEventListener("hashchange", route);
   route();
 })();
